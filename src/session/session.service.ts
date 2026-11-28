@@ -48,13 +48,11 @@ export class SessionService {
             },
         });
 
-        if (!session) {
-            throw new NotFoundException("Session not found!");
+        if (session) {
+            await this.sessionRepo.delete({
+                idSession: session.idSession,
+            });
         }
-
-        await this.sessionRepo.delete({
-            idSession: session.idSession,
-        });
 
         return true;
     }
