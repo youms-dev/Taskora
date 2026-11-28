@@ -31,21 +31,21 @@ export const monthsTranslation: Record<string, Array<string>> = {
 
 export const daysTranslation: Record<string, Array<string>> = {
     "en": [
+        "Sunday",
         "Monday",
         "Tuesday",
         "Wednesday",
         "Thursday",
         "Friday",
         "Saturday",
-        "Sunday",
     ],
     "fr": [
+        "Dimanche",
         "Lundi",
         "Mardi",
         "Mercredi",
         "Jeudi",
         "Vendredi",
         "Samedi",
-        "Dimanche",
     ],
 }

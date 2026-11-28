@@ -180,7 +180,7 @@ export default function TaskPage() {
         if (!task) return "";
         const date = taskPlannedDateFormatted;
 
-        return daysTranslation[i18n.language == "fr" ? "fr" : "en"][date.getDay() > 0 ? date.getDay() - 1 : 0] + ", " + format(date, i18n.language == "fr" ? "dd / MM / yyyy" : "M / dd / yyyy");
+        return daysTranslation[i18n.language == "fr" ? "fr" : "en"][date.getDay()] + ", " + format(date, i18n.language == "fr" ? "dd / MM / yyyy" : "M / dd / yyyy");
     }, [i18n.language, task]);
 
     const displayedMonth = useMemo(() => {
@@ -679,7 +679,7 @@ export default function TaskPage() {
                                 <View className={clsx(iconData && "max-w-[80%]")}>
                                     <TextAnimated
                                         numberOfLines={1}
-                                        className="text-xl text-center tracking-widest"
+                                        className="text-lg text-center tracking-widest"
                                     >
                                         {displayedDate}
                                     </TextAnimated>

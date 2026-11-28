@@ -2,8 +2,6 @@ import { DATABASE_NAME } from "@/config/sql";
 import { TaskType } from "@/types/database/task";
 import { openDatabaseAsync } from "expo-sqlite";
 
-export const STORAGE_TEST = "test-background";
-
 export async function backgroundUpdateTaskNotification(id: TaskType["idTask"], notification: TaskType["notificationId"], type: TaskType["type"]) {
     const db = await openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,

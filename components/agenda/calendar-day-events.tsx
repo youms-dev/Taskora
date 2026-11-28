@@ -80,7 +80,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     const { user } = useAuth();
 
     const displayDay = useMemo(() => {
-        return !targetDate ? "" : (`${daysTranslation[i18n.language == "fr" ? "fr" : "en"][targetDate.getDay() > 0 ? targetDate.getDay() - 1 : 0]}, ${format(targetDate, i18n.language == "fr" ? "dd / MM / yyyy" : "M / dd / yyyy")}`);
+        return !targetDate ? "" : (`${daysTranslation[i18n.language == "fr" ? "fr" : "en"][targetDate.getDay()]}, ${format(targetDate, i18n.language == "fr" ? "dd / MM / yyyy" : "M / dd / yyyy")}`);
     }, [i18n.language, targetDate]);
 
     const onPress = useCallback((event: EventType) => {
@@ -456,6 +456,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
 
     const handleContextMenuButtonPress = useCallback((entry: "edit" | "duplicate") => {
         if (!selected) return;
+        handleClose();
         router.navigate({
             pathname: "/(protected)/(task)/create",
             params: {
@@ -465,7 +466,6 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
                 data: JSON.stringify(selected),
             }
         });
-        handleClose();
     }, [selected]);
 
     useEffect(() => {

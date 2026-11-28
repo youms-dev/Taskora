@@ -54,7 +54,7 @@ export const useTasks = () => {
         const end = endOfDay(date).getTime();
 
         try {
-            const result = await db.getAllAsync("SELECT * FROM task WHERE type = ? AND start_at >= ? AND start_at <= ? AND id_user = ? ORDER BY updated_at DESC  LIMIT ? OFFSET ?", ["event", start, end, idUser, limit, offset]) as SQLiteTaskType[];
+            const result = await db.getAllAsync("SELECT * FROM task WHERE type = ? AND start_at >= ? AND start_at <= ? AND id_user = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?", ["event", start, end, idUser, limit, offset]) as SQLiteTaskType[];
 
             const dataParsed: TaskType[] = result.length > 0 ? result.map((item) => {
                 const { id_task, id_folder, id_user, start_at, end_at, archived, done, notification_id, remind_before, created_at, updated_at, ...rest } = item;

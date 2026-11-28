@@ -331,7 +331,6 @@ export default function CreateTaskPage() {
     }, [timeModal]);
 
     const handleDateChanged = useCallback((entry: Date) => {
-        console.log("Changed :", entry.toLocaleString());
         setInputsValues((prev) => {
             const { date, ...rest } = prev;
 
@@ -410,7 +409,7 @@ export default function CreateTaskPage() {
                     content: {
                         title: inputsValues.title,
                         subtitle: `(${target == "task" ? t("create_section_1_item_1") : t("create_section_1_item_2")})`,
-                        body: inputsValues.desc ? inputsValues.desc : null,
+                        body: inputsValues.desc ?? null,
                         sound: sound ? sound : "sound02.wav",
                         categoryIdentifier: target == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
                         data: {
@@ -419,7 +418,7 @@ export default function CreateTaskPage() {
                         }
                     },
                     trigger: {
-                        channelId: `${REMINDER_CHANNEL}${sound ? sound.split(".").shift()?.toLocaleLowerCase() : "sound02"}`,
+                        channelId: `${REMINDER_CHANNEL}${sound ? sound.split(".").shift()?.toLowerCase() : "sound02"}`,
                         type: Notification.SchedulableTriggerInputTypes.DATE,
                         date: scheduleDate,
                     },
@@ -471,8 +470,14 @@ export default function CreateTaskPage() {
                 setToast(t("create_success"), "success");
             }
 
-            if (target == "task") emitter.emit(TASKS_CHANGED);
-            else emitter.emit(EVENTS_CHANGED);
+            if (paramAction == "edit") {
+                emitter.emit(TASKS_CHANGED);
+                emitter.emit(EVENTS_CHANGED);
+            }
+            else {
+                if (target == "task") emitter.emit(TASKS_CHANGED);
+                else emitter.emit(EVENTS_CHANGED);
+            }
 
             if (router.canGoBack()) {
                 if (paramAction == "edit") {

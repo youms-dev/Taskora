@@ -145,6 +145,7 @@ const drop = `
     DROP TABLE IF EXISTS folder;
     DROP TABLE IF EXISTS user;
     DROP TABLE IF EXISTS setting;
+    DROP TABLE IF EXISTS sync_queue;
 `;
 
 export const SQL_HEADER = `

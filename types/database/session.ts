@@ -6,6 +6,7 @@ export type SessionType = {
     deviceType: DeviceType;
     deviceBrand: string;
     deviceModel: string;
+    syncCursor: number;
     lastConnection: Date;
     createdAt: Date;
 }
@@ -18,6 +19,7 @@ export type SQLiteSessionType = {
     device_type: DeviceType;
     device_brand: string;
     device_model: string;
+    sync_cursor: number;
     last_connection: Date;
     created_at: Date;
 }

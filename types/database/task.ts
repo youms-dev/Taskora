@@ -1,3 +1,5 @@
+import { FolderType } from "./folder";
+
 export type TaskType = {
     idTask: string;
     idFolder?: string | null;
@@ -16,6 +18,12 @@ export type TaskType = {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export type TaskTypeSync = {
+    cursor: number;
+} & Omit<TaskType, "notificationId"> & {
+    folder: FolderType | null;
+};
 
 export type SQLiteTaskType = {
     id_task: string;
