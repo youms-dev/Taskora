@@ -5,11 +5,13 @@ import { MultiSessionAnimation } from "@/components/sessions/multi-session-anima
 import { Skeleton } from "@/components/skeleton";
 import { TextAnimated } from "@/components/text-animated";
 import { COLORS } from "@/constants/colors";
+import { REFRESH_SESSIONS } from "@/constants/emitters";
 import { useAuth } from "@/hooks/auth-provider";
 import { useSessions } from "@/hooks/database/use-sessions";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/axios";
+import { emitter } from "@/lib/event-emitter";
 import { DeviceType, SessionType } from "@/types/database/session";
 import { Entypo, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "date-fns";
@@ -345,6 +347,12 @@ export default function SessionsPage() {
 
     useEffect(() => {
         handleGetSessions();
+
+        emitter.addListener(REFRESH_SESSIONS, handleGetSessions);
+
+        return () => {
+            emitter.removeListener(REFRESH_SESSIONS, handleGetSessions);
+        }
     }, []);
 
     return (

@@ -7,6 +7,7 @@ import { COLORS } from "@/constants/colors";
 import { FOLDERS_CHANGED } from "@/constants/emitters";
 import { useAuth } from "@/hooks/auth-provider";
 import { useFolders } from "@/hooks/database/use-folders";
+import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { emitter } from "@/lib/event-emitter";
@@ -59,6 +60,7 @@ export default function FolderList() {
     const foldersTmp = useRef<FolderType[]>([]);
     const deleteLoading = useRef<boolean>(false);
     const { user } = useAuth();
+    const { setting } = useSettingsData();
 
     const selectMap = useMemo(() => new Map(
         selected.map(f => [f.idFolder, f]),
@@ -241,7 +243,7 @@ export default function FolderList() {
     }, [loading, i18n.language, folders.length, user]);
 
     const handleGetFoldersCount = useCallback(async () => {
-        if(!user) return;
+        if (!user) return;
 
         try {
             const data = await getFoldersCount(user.idUser) as number;
@@ -253,9 +255,8 @@ export default function FolderList() {
         }
     }, [loading, i18n.language, folders.length, user]);
 
-
     const onEndReached = useCallback(async () => {
-        if (loading || folders.length >= foldersCount) return;
+        if (loading || folders.length >= foldersCount || deleteLoading.current) return;
         handleGetFolders();
     }, [loading, folders.length, foldersCount]);
 
@@ -508,6 +509,50 @@ export default function FolderList() {
         }
     }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected]);
 
+    const handleDeleteFoldersUnsafe = useCallback(async () => {
+        if (deleteLoading.current) return;
+
+        const data = (folderSelected ?
+            [folderSelected]
+            :
+            [...selected]
+        );
+
+        foldersTmp.current = [...folders];
+        if (folderSelected) {
+            setFolders(prev => [...prev.filter(f => f.idFolder != folderSelected.idFolder)]);
+            setFoldersCount(prev => prev - 1);
+        }
+        else {
+            setFolders(prev => [...prev.filter(f => !selectMap.has(f.idFolder))]);
+            setFoldersCount(prev => prev - data.length);
+        }
+        handleClose();
+
+        try {
+            setLoading(true);
+            deleteLoading.current = true;
+
+            await deleteFolders(data.map(f => f.idFolder));
+
+            emitter.emit(FOLDERS_CHANGED);
+            deleteLoading.current = false;
+            setLoading(false);
+            setToast(t("folders_list_folders_deleted", { many: data.length > 1 ? "s" : "" }), "success");
+        }
+        catch (e) {
+            foldersTmp.current.length > 0 && setFolders([...foldersTmp.current]);
+            setFoldersCount(prev => prev + data.length);
+            setToast(t("sqlite_error"), "error");
+            console.log(e);
+        }
+        finally {
+            foldersTmp.current = [];
+            setLoading(false);
+            deleteLoading.current = false;
+        }
+    }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected]);
+
     const tapGesture = useMemo(() => {
         return (
             Gesture.Tap()
@@ -728,7 +773,15 @@ export default function FolderList() {
 
                             <PressableAnimated
                                 scale={.95}
-                                onPress={() => handleDeleteFolders()}
+                                onPress={() => {
+                                    if (!setting) return;
+                                    if (setting.confirmBeforeDelete) {
+                                        handleDeleteFolders();
+                                    }
+                                    else {
+                                        handleDeleteFoldersUnsafe();
+                                    }
+                                }}
                                 className="w-full flex flex-row items-center gap-5"
                             >
                                 <View>
@@ -809,7 +862,15 @@ export default function FolderList() {
 
                                 <PressableAnimated
                                     scale={.95}
-                                    onPress={() => handleDeleteFolders()}
+                                    onPress={() => {
+                                        if (!setting) return;
+                                        if (setting.confirmBeforeDelete) {
+                                            handleDeleteFolders();
+                                        }
+                                        else {
+                                            handleDeleteFoldersUnsafe();
+                                        }
+                                    }}
                                     className="w-[30px] flex justify-center items-center"
                                 >
                                     <View>

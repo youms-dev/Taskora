@@ -14,7 +14,7 @@ export const useSessions = () => {
 
             if (data.length > 0) {
                 data.map((session) => {
-                    const { id_session, id_user, id_device, device_name, device_brand, device_type, device_model, last_connection, created_at, ...rest } = session;
+                    const { id_session, id_user, id_device, device_name, device_brand, device_type, device_model, sync_cursor, last_connection, created_at, ...rest } = session;
 
                     dataParsed.push({
                         ...rest,
@@ -26,6 +26,7 @@ export const useSessions = () => {
                         deviceType: device_type,
                         deviceModel: device_model,
                         lastConnection: last_connection,
+                        syncCursor: sync_cursor,
                         createdAt: created_at,
                     });
                 });
@@ -38,7 +39,7 @@ export const useSessions = () => {
         }
     }
 
-    async function createSession(data: Omit<SessionType, "idSession" | "createdAt" | "lastConnection">): Promise<true | unknown> {
+    async function createSession(data: Omit<SessionType, "idSession" | "createdAt" | "lastConnection" | "syncCursor">): Promise<true | unknown> {
         if (!db) return;
 
         try {

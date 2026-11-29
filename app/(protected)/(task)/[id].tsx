@@ -581,6 +581,15 @@ export default function TaskPage() {
         );
     }
     else if (!task) {
+        if (router.canGoBack()) {
+            router.back();
+        }
+        else {
+            router.dismissTo({
+                pathname: "/(protected)/(tabs)",
+            });
+        }
+
         return null;
     }
 

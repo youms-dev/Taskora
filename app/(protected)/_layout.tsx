@@ -1,21 +1,21 @@
 import { BACKGROUND_TASK_MANAGEMENT, NOTIFICATION_BACKGROUND_MANAGEMENT } from "@/config/task-manager";
 import { EVENTS_CHANGED, LOCK, TASKS_CHANGED, UNLOCK } from "@/constants/emitters";
-import { DELETE_CATEGORY, EVENT_REMINDER_CATEGORY, MARK_DONE_CATEGORY, REMINDER_CHANNEL, SNOOZE_CATEGORY, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
+import { DELETE_CATEGORY, EVENT_REMINDER_CATEGORY, MARK_DONE_CATEGORY, REMINDER_CHANNEL, SNOOZE_CATEGORY, SYNC_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { SettingsProvider } from "@/hooks/settings/use-settings-data";
 import { emitter } from "@/lib/event-emitter";
 import * as BackgroundTask from "expo-background-task";
-import { addNotificationResponseReceivedListener, AndroidImportance, AndroidNotificationPriority, dismissNotificationAsync, getLastNotificationResponse, NotificationChannelInput, NotificationResponse, NotificationTriggerInput, registerTaskAsync, SchedulableTriggerInputTypes, scheduleNotificationAsync, setNotificationCategoryAsync, setNotificationChannelAsync, setNotificationHandler } from "expo-notifications";
+import * as Notification from "expo-notifications";
 import { Stack, usePathname, useRouter } from "expo-router";
 import * as TaskManager from "expo-task-manager";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
 
-const CONFIG: NotificationChannelInput = {
-    name: "Reminders",
-    importance: AndroidImportance.HIGH,
+const CONFIG: Notification.NotificationChannelInput = {
+    name: "",
+    importance: Notification.AndroidImportance.HIGH,
     enableVibrate: true,
     showBadge: true,
 };
@@ -29,7 +29,7 @@ export default function ProtectedLayout() {
     const locked = useRef<boolean>(false);
 
     const setupNotifications = useCallback(async () => {
-        await setNotificationCategoryAsync(TASK_REMINDER_CATEGORY, [
+        await Notification.setNotificationCategoryAsync(TASK_REMINDER_CATEGORY, [
             {
                 identifier: MARK_DONE_CATEGORY,
                 buttonTitle: t("layout_(protected)_mark_done"),
@@ -47,7 +47,7 @@ export default function ProtectedLayout() {
             },
         ]);
 
-        await setNotificationCategoryAsync(EVENT_REMINDER_CATEGORY, [
+        await Notification.setNotificationCategoryAsync(EVENT_REMINDER_CATEGORY, [
             {
                 identifier: SNOOZE_CATEGORY,
                 buttonTitle: t("layout_(protected)_snooze"),
@@ -65,31 +65,43 @@ export default function ProtectedLayout() {
             },
         ]);
 
-        setNotificationHandler({
+        Notification.setNotificationHandler({
             handleNotification: async () => ({
                 shouldPlaySound: true,
                 shouldSetBadge: true,
                 shouldShowBanner: true,
                 shouldShowList: true,
-                priority: AndroidNotificationPriority.HIGH,
+                priority: Notification.AndroidNotificationPriority.HIGH,
             }),
         });
 
-        await setNotificationChannelAsync(`${REMINDER_CHANNEL}sound01`, {
+        await Notification.setNotificationChannelAsync(`${REMINDER_CHANNEL}sound01`, {
             ...CONFIG,
+            name: "reminder_sound_1",
             sound: "sound01.wav",
         });
-        await setNotificationChannelAsync(`${REMINDER_CHANNEL}sound02`, {
+        await Notification.setNotificationChannelAsync(`${REMINDER_CHANNEL}sound02`, {
             ...CONFIG,
+            name: "reminder_sound_2",
             sound: "sound02.wav",
         });
-        await setNotificationChannelAsync(`${REMINDER_CHANNEL}sound03`, {
+        await Notification.setNotificationChannelAsync(`${REMINDER_CHANNEL}sound03`, {
             ...CONFIG,
+            name: "reminder_sound_3",
             sound: "sound03.wav",
         });
-        await setNotificationChannelAsync(`${REMINDER_CHANNEL}sound04`, {
+        await Notification.setNotificationChannelAsync(`${REMINDER_CHANNEL}sound04`, {
             ...CONFIG,
+            name: "reminder_sound_4",
             sound: "sound04.wav",
+        });
+        await Notification.setNotificationChannelAsync(SYNC_CHANNEL, {
+            name: "sync_channel",
+            importance: Notification.AndroidImportance.HIGH,
+            enableLights: false,
+            sound: null,
+            enableVibrate: false,
+            showBadge: false,
         });
     }, [i18n.language]);
 
@@ -97,18 +109,18 @@ export default function ProtectedLayout() {
         setupNotifications();
     }, [setupNotifications]);
 
-    const onNotificationResponseReceived = useCallback(async (response: NotificationResponse) => {
+    const onNotificationResponseReceived = useCallback(async (response: Notification.NotificationResponse) => {
         const notificationId = response.notification.request.identifier;
         const notification = response.notification.request;
         const action = response.actionIdentifier;
         const taskId = response.notification.request.content.data?.taskId ?? null;
         const taskType = notification.content.data?.taskType ?? null;
 
-        await dismissNotificationAsync(notificationId);
+        await Notification.dismissNotificationAsync(notificationId);
 
         if (taskId && typeof taskId == "string" && taskId.trim().length > 0 && taskType && typeof taskType == "string" && (taskType == "task" || taskType == "event")) {
             if (action == SNOOZE_CATEGORY && taskType == "event") {
-                const notificationId = await scheduleNotificationAsync({
+                const notificationId = await Notification.scheduleNotificationAsync({
                     content: {
                         title: notification.content.title,
                         subtitle: notification.content.subtitle,
@@ -121,8 +133,8 @@ export default function ProtectedLayout() {
                         }
                     },
                     trigger: {
-                        type: SchedulableTriggerInputTypes.TIME_INTERVAL,
-                        channelId: (notification.trigger as NotificationTriggerInput)?.channelId ?? "reminder_sound02",
+                        type: Notification.SchedulableTriggerInputTypes.TIME_INTERVAL,
+                        channelId: (notification.trigger as Notification.NotificationTriggerInput)?.channelId ?? "reminder_sound02",
                         seconds: 60 * 5,
                     },
                 });
@@ -150,7 +162,7 @@ export default function ProtectedLayout() {
     }, []);
 
     const handleLastNotification = useCallback(async () => {
-        const response = getLastNotificationResponse();
+        const response = Notification.getLastNotificationResponse();
 
         if (response) {
             onNotificationResponseReceived(response);
@@ -158,7 +170,7 @@ export default function ProtectedLayout() {
     }, []);
 
     useEffect(() => {
-        const { remove } = addNotificationResponseReceivedListener(async (response) => {
+        const { remove } = Notification.addNotificationResponseReceivedListener(async (response) => {
             onNotificationResponseReceived(response);
         });
 
@@ -172,7 +184,7 @@ export default function ProtectedLayout() {
         const isBackgroundTaskRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_MANAGEMENT);
 
         if (!isNotificationsTaskRegistered) {
-            await registerTaskAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
+            await Notification.registerTaskAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
         }
 
         if (!isBackgroundTaskRegistered) {

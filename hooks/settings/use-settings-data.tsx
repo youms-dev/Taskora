@@ -1,5 +1,10 @@
+import { LANGUAGE_STORAGE } from "@/constants/async-storage";
+import { REFRESH_SETTING } from "@/constants/emitters";
 import { api } from "@/lib/axios";
+import { emitter } from "@/lib/event-emitter";
 import { SettingType } from "@/types/database/setting";
+import { useAsyncStorage } from "@react-native-async-storage/async-storage";
+import { useLocales } from "expo-localization";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth-provider";
@@ -11,6 +16,8 @@ type ContextType = {
     loading: boolean;
     setSetting: (entry: Required<SettingType>) => void;
     handleGetSetting: () => void;
+    changeLanguage: (value: "fr" | "en" | null) => void;
+    language: "fr" | "en" | null;
 }
 
 const Context = createContext<ContextType>({
@@ -18,6 +25,8 @@ const Context = createContext<ContextType>({
     loading: false,
     setSetting: () => { },
     handleGetSetting: () => { },
+    changeLanguage: () => { },
+    language: null,
 });
 
 interface Props {
@@ -32,6 +41,8 @@ export const SettingsProvider = ({ children }: Props) => {
     const { user } = useAuth();
     const { setToast } = useToast();
     const { t, i18n } = useTranslation();
+    const [locale] = useLocales();
+    const [language, setLanguage] = useState<ContextType["language"]>(null);
 
     const handleGetSetting = useCallback(async () => {
         if (!user) return;
@@ -41,6 +52,7 @@ export const SettingsProvider = ({ children }: Props) => {
             const data = await getSetting(user.idUser) as Required<SettingType>;
 
             setSetting(data);
+            data.language != i18n.language && i18n.changeLanguage(data.language ?? "en");
         }
         catch (e) {
             console.log(e);
@@ -86,9 +98,40 @@ export const SettingsProvider = ({ children }: Props) => {
         }
     }, [setting, i18n.language]);
 
+    const changeLanguage = useCallback(async (value: "en" | "fr" | null) => {
+        if (!setting || language == value) return;
+
+        const { setItem, removeItem } = useAsyncStorage(LANGUAGE_STORAGE);
+        const lng = locale.languageTag.trim().split("-").shift()?.toLowerCase() ?? "en";
+
+        handleUpdateSetting({
+            ...setting,
+            language: value,
+        });
+
+        if (value) {
+            i18n.changeLanguage(value);
+            await setItem(value);
+            return;
+        };
+
+        i18n.changeLanguage(lng);
+        await removeItem();
+    }, [setting, handleUpdateSetting, language]);
+
     useEffect(() => {
         handleGetSetting();
+
+        emitter.addListener(REFRESH_SETTING, handleGetSetting);
+
+        return () => {
+            emitter.removeListener(REFRESH_SETTING, handleGetSetting);
+        }
     }, [handleGetSetting]);
+
+    useEffect(() => {
+        setLanguage(setting?.language ?? null);
+    }, [setting]);
 
     return (
         <Context.Provider value={{
@@ -96,6 +139,8 @@ export const SettingsProvider = ({ children }: Props) => {
             handleGetSetting,
             loading,
             setSetting: handleUpdateSetting,
+            changeLanguage,
+            language,
         }}>
             {children}
         </Context.Provider>

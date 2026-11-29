@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }: Props) => {
         try {
             setLoading(true);
 
-            const data = await getUser(auth.user.email) as typeof user;
+            const data = await getUser(auth.user.id) as typeof user;
 
             setUser(data);
         }
@@ -79,7 +79,7 @@ export const AuthProvider = ({ children }: Props) => {
         try {
             setLoading(true);
 
-            await updateUser(value, user.idUser, target, provider);
+            await updateUser(value, auth.user.id, target, provider);
 
             if (target == "photo") {
                 await SecureStore.setItemAsync(AUTH_STORE, JSON.stringify({

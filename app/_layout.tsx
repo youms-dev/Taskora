@@ -1,7 +1,7 @@
 import { SplashScreen as SplashScreenComponent } from "@/components/spash-screen";
 import { DATABASE_NAME, INIT_DATABASE } from "@/config/sql";
 import { ATTEMPTS_STORAGE, LANGUAGE_STORAGE } from "@/constants/async-storage";
-import { LOGOUT, REFRESH_AUTH } from "@/constants/emitters";
+import { LOGOUT, REFRESH_AUTH, REFRESH_SETTING } from "@/constants/emitters";
 import { AUTH_STORE, DEVICE_STORE, LOCAL_AUTH_ATTEMPTS_STORE, LOCAL_AUTH_STORE } from "@/constants/secure-store";
 import { AuthProvider } from "@/hooks/auth-provider";
 import { DatabaseProvider } from "@/hooks/database/use-database";
@@ -15,7 +15,7 @@ import { useAsyncStorage } from "@react-native-async-storage/async-storage";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as BackgroundTask from "expo-background-task";
 import { useLocales } from "expo-localization";
-import { Stack, usePathname } from "expo-router";
+import { Stack } from "expo-router";
 import * as ScreenCapture from "expo-screen-capture";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
@@ -49,17 +49,24 @@ export default function Layout() {
     const { i18n } = useTranslation();
     const [db, setDb] = useState<SQLiteDatabase | null>(null);
     const authRef = useRef<typeof auth>(null);
-    const pathname = usePathname();
+
+    const getLanguage = useCallback(async () => {
+        const { getItem } = useAsyncStorage(LANGUAGE_STORAGE);
+        const value = await getItem();
+        const lng = locales.languageTag.trim().split("-").shift()?.toLowerCase() ?? "en";
+
+        if (value) i18n.changeLanguage(value.toLowerCase());
+        else i18n.changeLanguage(lng);
+    }, []);
 
     useEffect(() => {
-        (async () => {
-            const { getItem } = useAsyncStorage(LANGUAGE_STORAGE);
-            const value = await getItem();
-            const lng = locales.languageTag.trim().split("-").shift()?.toLowerCase() ?? "en";
+        getLanguage();
 
-            if (value) i18n.changeLanguage(value.toLowerCase());
-            else i18n.changeLanguage(lng);
-        })();
+        emitter.addListener(REFRESH_SETTING, getLanguage);
+
+        return () => {
+            emitter.removeListener(REFRESH_SETTING, getLanguage);
+        }
     }, []);
 
     const openDatabase = useCallback(async () => {

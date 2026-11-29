@@ -136,14 +136,15 @@ export default function Register() {
   const finalize = useCallback(async (data: AuthType & Pick<UserType, "provider"> & {
     idDevice: string;
   }) => {
-    const idUser = await createUser({
+    await createUser({
+      idUser: data.user.id,
       email: data.user.email,
       photo: data.user.photo,
       provider: data.provider,
     });
 
     await createSession({
-      idUser: idUser as string,
+      idUser: data.user.id,
       idDevice: data.idDevice,
       deviceName: formatName(Device.deviceName ?? ""),
       deviceBrand: formatName(Device.brand ?? ""),

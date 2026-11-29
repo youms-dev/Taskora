@@ -8,7 +8,6 @@ import { TextAnimated } from "@/components/text-animated";
 import { TextGradient } from "@/components/text-gradient";
 import { ThemeCard } from "@/components/theme-card";
 import { Toggle } from "@/components/toggle";
-import { LANGUAGE_STORAGE } from "@/constants/async-storage";
 import { COLORS } from "@/constants/colors";
 import { APP_NAME } from "@/constants/names";
 import { useAuth } from "@/hooks/auth-provider";
@@ -22,11 +21,9 @@ import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { createId } from "@paralleldrive/cuid2";
-import { useAsyncStorage } from "@react-native-async-storage/async-storage";
 import clsx from "clsx";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocales } from "expo-localization";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,11 +39,9 @@ export default function Settings() {
     const minHeaderHeight = 100;
     const appTheme = useSharedValue<typeof theme>(theme);
     const [change, setChange] = useState<boolean>(false);
-    const [currentLanguage, setCurrentLanguage] = useState<string | null>(null);
-    const [locales] = useLocales();
     const scrollViewRef = useAnimatedRef<Animated.ScrollView>();
     const router = useRouter();
-    const { setting, setSetting } = useSettingsData();
+    const { setting, setSetting, changeLanguage, language } = useSettingsData();
     const { localAuth } = useLocalAuth();
     const { user } = useAuth();
 
@@ -152,33 +147,6 @@ export default function Settings() {
         ),
         zIndex: scrollY.value >= (headerHeight - minHeaderHeight) ? 1 : -100,
     }));
-
-    const changeLanguage = async (value: string | null) => {
-        if (currentLanguage == value) return;
-
-        const { setItem, removeItem } = useAsyncStorage(LANGUAGE_STORAGE);
-        const lng = locales.languageTag.trim().split("-").shift()?.toLowerCase() ?? "en";
-
-        if (value) {
-            i18n.changeLanguage(value);
-            setCurrentLanguage(value);
-            await setItem(value);
-            return;
-        };
-
-        i18n.changeLanguage(lng);
-        setCurrentLanguage(null);
-        await removeItem();
-    }
-
-    useEffect(() => {
-        (async () => {
-            const { getItem } = useAsyncStorage(LANGUAGE_STORAGE);
-            const value = await getItem();
-
-            if (value) setCurrentLanguage(value);
-        })();
-    }, []);
 
     const onMomentumScrollEnd = useAnimatedProps(() => ({
         onMomentumScrollEnd: () => {
@@ -502,7 +470,7 @@ export default function Settings() {
 
                                         <Radio
                                             size={24}
-                                            active={currentLanguage == "fr"}
+                                            active={language == "fr"}
                                         />
                                     </PressableAnimated>
 
@@ -517,7 +485,7 @@ export default function Settings() {
 
                                         <Radio
                                             size={24}
-                                            active={currentLanguage == "en"}
+                                            active={language == "en"}
                                         />
                                     </PressableAnimated>
 
@@ -532,7 +500,7 @@ export default function Settings() {
 
                                         <Radio
                                             size={24}
-                                            active={!currentLanguage}
+                                            active={!language}
                                         />
                                     </PressableAnimated>
                                 </View>

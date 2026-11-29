@@ -16,7 +16,7 @@ export const useFolders = () => {
                 result = await db.getAllAsync("SELECT * FROM folder WHERE id_user = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?", [idUser, limit, offset]);
             }
             else {
-                result = await db.getAllAsync("SELECT * FROM folder WHERE id_user = ? ORDER BY updated_at DESC");
+                result = await db.getAllAsync("SELECT * FROM folder WHERE id_user = ? ORDER BY updated_at DESC", [idUser]);
             }
 
             const dataParsed: FolderType[] = result.length > 0 ? result.map(item => {

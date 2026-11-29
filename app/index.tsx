@@ -62,19 +62,15 @@ export default function Login() {
   const finalize = useCallback(async (data: AuthType & Pick<UserType, "provider"> & {
     idDevice: string;
   }) => {
-    const user = await getUser(data.user.email) as UserType | null;
-    let idUser = user?.idUser;
-
-    if (!user) {
-      idUser = await createUser({
-        email: data.user.email,
-        photo: data.user.photo,
-        provider: data.provider,
-      }) as string;
-    }
+    await createUser({
+      idUser: data.user.id,
+      email: data.user.email,
+      photo: data.user.photo,
+      provider: data.provider,
+    });
 
     await createSession({
-      idUser: idUser!,
+      idUser: data.user.id,
       idDevice: data.idDevice,
       deviceName: formatName(Device.deviceName ?? ""),
       deviceBrand: formatName(Device.brand ?? ""),

@@ -1,13 +1,21 @@
 import { DATABASE_NAME } from "@/config/sql";
+import { LANGUAGE_STORAGE } from "@/constants/async-storage";
+import { EVENTS_CHANGED, FOLDERS_CHANGED, REFRESH_AUTH, REFRESH_SESSIONS, REFRESH_SETTING, TASKS_CHANGED } from "@/constants/emitters";
 import { EVENT_REMINDER_CATEGORY, REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
-import { FolderType, SQLiteFolderType } from "@/types/database/folder";
+import { AUTH_STORE } from "@/constants/secure-store";
+import { emitter } from "@/lib/event-emitter";
+import { AuthType } from "@/types/auth";
+import { FolderType } from "@/types/database/folder";
 import { SessionType } from "@/types/database/session";
 import { NotificationSoundType, SettingType, SQLiteSettingType } from "@/types/database/setting";
-import { SyncAction } from "@/types/database/sync";
+import { SyncAction, SyncQueueType } from "@/types/database/sync";
 import { SQLiteTaskType, TaskTypeSync } from "@/types/database/task";
+import { UserType } from "@/types/database/user";
 import { createId } from "@paralleldrive/cuid2";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notification from "expo-notifications";
-import { openDatabaseAsync } from "expo-sqlite";
+import * as SecureStore from "expo-secure-store";
+import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
 async function setNotification(entry: TaskTypeSync, plannedDate: Date | number, setting: SQLiteSettingType | null) {
     let sound: NotificationSoundType | null = null;
@@ -162,98 +170,134 @@ export async function pullTask(entry: TaskTypeSync, action: SyncAction) {
         }
     }
     catch (e) {
-        console.log("Background update task error :", e);
+        console.log("Background pull task error :", e);
     }
     finally {
         await db.closeAsync();
     }
 }
 
-export async function pullFolder(entry: FolderType, action: SyncAction) {
-    const db = await openDatabaseAsync(DATABASE_NAME, {
-        useNewConnection: true,
-    });
-
+export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
+    folder: FolderType | null,
+    cursor: number;
+}, idDevice: string, idUser: string) {
     try {
-        const folder: SQLiteFolderType | null = await db.getFirstAsync("SELECT * FROM folder WHERE id_folder = ?", [entry.idFolder]);
-
         // Delete
 
-        if (action == SyncAction.DELETE) {
+        if (entry.action == SyncAction.DELETE) {
             await db.withTransactionAsync(async () => {
-                await db.runAsync("DELETE FROM folder WHERE id_folder = ?", [entry.idFolder]);
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idFolder]);
+                await db.runAsync("DELETE FROM folder WHERE id_folder = ?", [entry.idEntity]);
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idEntity]);
+
+                await db.runAsync(`
+                    UPDATE session 
+                    SET sync_cursor = ?
+                    WHERE 
+                        id_device = ?
+                    AND 
+                        id_user = ?
+                `,
+                    [
+                        entry.cursor,
+                        idDevice,
+                        idUser,
+                    ],
+                );
             });
         }
 
-        // Update
+        // Upsert
 
-        else if (folder && action == SyncAction.INSERT) {
+        else if (entry.folder) {
             await db.withTransactionAsync(async () => {
-                await db.runAsync("UPDATE folder SET title = ? WHERE id_folder = ?", [entry.title, entry.idFolder]);
+                await db.runAsync(`
+                    INSERT INTO folder (
+                        id_folder, 
+                        id_user, 
+                        title, 
+                        created_at, 
+                        updated_at
+                    ) 
+                    VALUES(?, ?, ?, ?, ?)
+                    ON CONFLICT (id_folder)
+                    DO UPDATE SET title = excluded.title
+                    `,
+                    [
+                        entry.folder?.idFolder ?? "",
+                        entry.folder?.idUser ?? "",
+                        entry.folder?.title ?? "",
+                        String(entry.folder?.createdAt ?? new Date()),
+                        String(entry.folder?.updatedAt ?? new Date()),
+                    ]);
 
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idFolder]);
-            });
-        }
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.folder?.idFolder ?? ""]);
 
-        // Insert
-
-        else if (!folder) {
-            await db.withTransactionAsync(async () => {
-                await db.runAsync("INSERT OR IGNORE INTO folder (id_folder, id_user, title, created_at, updated_at) VALUES(?, ?, ?, ?, ?)", [
-                    entry.idFolder,
-                    entry.idUser,
-                    entry.title,
-                    String(entry.createdAt),
-                    String(entry.updatedAt),
-                ]);
-
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idFolder]);
+                await db.runAsync(`
+                    UPDATE session 
+                    SET sync_cursor = ?
+                    WHERE 
+                        id_device = ?
+                    AND 
+                        id_user = ?
+                `,
+                    [
+                        entry.cursor,
+                        idDevice,
+                        idUser,
+                    ],
+                );
             });
         }
     }
     catch (e) {
-        console.log("Background update task error :", e);
-    }
-    finally {
-        await db.closeAsync();
+        console.log("Background pull folder error :", e);
     }
 }
 
-export async function pullSessions(data: SessionType[], idUser: string, idDevice: string) {
+export async function pullSessions(data: SessionType[]) {
     const db = await openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
 
     try {
         await db.withTransactionAsync(async () => {
-            await db.runAsync(`DELETE FROM session WHERE id_device != ? AND id_user = ?`, [idDevice, idUser]);
-
-            const stmt = await db.prepareAsync("INSERT OR IGNORE INTO session (id_session, id_user, id_device, device_name, device_type, device_brand, device_model, sync_cursor, last_connection, created_at) VALUES($idSession, $idUser, $idDevice, $deviceName, $deviceType, $deviceBrand, $deviceModel, $syncCursor, $lastConnection, $createdAt)");
-
-            try {
-                await Promise.all(data.map(async (s) => {
-                    await stmt.executeAsync({
-                        $idSession: s.idSession,
-                        $idUser: s.idUser,
-                        $idDevice: s.idDevice,
-                        $deviceName: s.deviceName,
-                        $deviceType: s.deviceType,
-                        $deviceBrand: s.deviceBrand,
-                        $deviceModel: s.deviceModel,
-                        $syncCursor: s.syncCursor,
-                        $lastConnection: String(new Date(s.lastConnection)),
-                        $createdAt: String(new Date(s.createdAt)),
-                    });
-                }));
-            }
-            finally {
-                await stmt.finalizeAsync();
-            }
+            await Promise.all(data.map(async (s) => {
+                await db.runAsync(
+                    `INSERT INTO session (
+                        id_session,
+                        id_user,
+                        id_device,
+                        device_name,
+                        device_type,
+                        device_brand,
+                        device_model,
+                        sync_cursor,
+                        last_connection,
+                        created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (id_session)
+                    DO UPDATE SET sync_cursor = excluded.sync_cursor`,
+                    [
+                        s.idSession,
+                        s.idUser,
+                        s.idDevice,
+                        s.deviceName,
+                        s.deviceType,
+                        s.deviceBrand,
+                        s.deviceModel,
+                        s.syncCursor,
+                        String(new Date(s.lastConnection)),
+                        String(new Date(s.createdAt)),
+                    ]
+                );
+            }));
         });
+
+        emitter.emit(REFRESH_SESSIONS);
     }
     catch (e) {
-        console.log("Background update task error :", e);
+        console.log("Background pull session error :", e);
     }
     finally {
         await db.closeAsync();
@@ -267,10 +311,24 @@ export async function pullSetting(data: SettingType, idUser: string) {
 
     try {
         await db.withTransactionAsync(async () => {
-            const setting: SQLiteSettingType | null = await db.getFirstAsync(`SELECT s.* FROM setting JOIN user u ON u.id_setting = s.id_setting WHERE u.id_user = ?`, [idUser]);
+            const setting: SQLiteSettingType | null = await db.getFirstAsync(`SELECT s.* FROM setting s JOIN user u ON u.id_setting = s.id_setting WHERE u.id_user = ?`, [idUser]);
+
+            if (!data.language) {
+                await AsyncStorage.removeItem(LANGUAGE_STORAGE);
+            }
+            else {
+                await AsyncStorage.setItem(LANGUAGE_STORAGE, data.language);
+            }
 
             if (setting) {
-                await db.runAsync("UPDATE setting set _2FA = ? WHERE id_setting = ?", [Number(data._2FA), setting.id_setting]);
+                await db.runAsync("UPDATE setting set language = ?, confirm_before_delete = ?, auto_sync = ?, _2FA = ?, updated_at = ? WHERE id_setting = ?", [
+                    data.language ?? null,
+                    data.confirmBeforeDelete ? Number(data.confirmBeforeDelete) : null,
+                    data.autoSync ? Number(data.autoSync) : null,
+                    data._2FA ? Number(data._2FA) : null,
+                    String(new Date(data.updatedAt)),
+                    setting.id_setting,
+                ]);
             }
             else {
                 await db.runAsync("INSERT INTO setting (idSetting, language, confirm_before_delete, notification_sound, _2FA, auto_sync, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", [
@@ -285,6 +343,52 @@ export async function pullSetting(data: SettingType, idUser: string) {
                 ]);
             }
         });
+
+        emitter.emit(REFRESH_SETTING);
+    }
+    catch (e) {
+        console.log("Background update task error :", e);
+    }
+    finally {
+        await db.closeAsync();
+    }
+}
+
+export async function pullUser(data: UserType, idUser: string) {
+    const db = await openDatabaseAsync(DATABASE_NAME, {
+        useNewConnection: true,
+    });
+
+    try {
+        const user: SQLiteSettingType | null = await db.getFirstAsync(`SELECT * FROM user WHERE id_user = ?`, [idUser]);
+
+        if (user) {
+            await db.runAsync("UPDATE user SET name = ?, email = ?, photo = ?, provider = ?, updated_at = ? WHERE id_user = ?", [
+                data.name ?? null,
+                data.email,
+                data.photo ?? null,
+                data.provider ?? null,
+                String(data.updatedAt),
+                data.idUser,
+            ]);
+        }
+
+        const auth = await SecureStore.getItemAsync(AUTH_STORE);
+
+        if (auth) {
+            const authData = JSON.parse(auth) as AuthType;
+
+            await SecureStore.setItemAsync(AUTH_STORE, JSON.stringify({
+                ...authData,
+                user: {
+                    ...authData.user,
+                    email: data.email,
+                    photo: data.photo ?? null,
+                }
+            } as AuthType));
+        }
+
+        emitter.emit(REFRESH_AUTH);
     }
     catch (e) {
         console.log("Background update task error :", e);

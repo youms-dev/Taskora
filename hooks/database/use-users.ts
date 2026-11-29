@@ -5,11 +5,11 @@ import { createId } from "@paralleldrive/cuid2";
 export const useUsers = () => {
     const { db } = useDatabase();
 
-    async function getUser(email: string): Promise<UserType | null | unknown> {
+    async function getUser(id: string): Promise<UserType | null | unknown> {
         if (!db) return;
 
         try {
-            const data: SQLiteUserType | null = await db.getFirstAsync("SELECT * FROM user WHERE email = ?", [email.toLowerCase().trim()]);
+            const data: SQLiteUserType | null = await db.getFirstAsync("SELECT * FROM user WHERE id_user = ?", [id]);
             let dataParsed: UserType | null = null;
 
             if (data) {
@@ -31,25 +31,23 @@ export const useUsers = () => {
         }
     }
 
-    async function createUser(data: Omit<UserType, "idUser" | "idSetting" | "createdAt" | "updatedAt">): Promise<string | unknown> {
+    async function createUser(data: Omit<UserType, "idSetting" | "createdAt" | "updatedAt">): Promise<string | unknown> {
         if (!db) return;
 
         try {
-            const user = await db.getFirstAsync("SELECT * FROM user WHERE email = ?", [data.email.toLowerCase().trim()]);
+            const user = await db.getFirstAsync("SELECT * FROM user WHERE id_user = ?", [data.idUser]);
 
-            if (user) {
-                throw 429;
+            if (!user) {
+                const idSetting = createId();
+    
+                await db.withTransactionAsync(async () => {
+                    await db.runAsync("INSERT INTO setting (id_setting) VALUES(?)", [idSetting]);
+    
+                    await db.runAsync("INSERT INTO user (id_user, id_setting, email, provider, photo) VALUES(?, ?, ?, ?, ?)", [data.idUser, idSetting, data.email.toLowerCase().trim(), data.provider ?? null, data.photo ?? null]);
+                });
             }
-            const idSetting = createId();
-            const idUser = createId();
-
-            await db.withTransactionAsync(async () => {
-                await db.runAsync("INSERT INTO setting (id_setting) VALUES(?)", [idSetting]);
-
-                await db.runAsync("INSERT INTO user (id_user, id_setting, email, provider, photo) VALUES(?, ?, ?, ?, ?)", [idUser, idSetting, data.email.toLowerCase().trim(), data.provider ?? null, data.photo ?? null]);
-            });
-
-            return idUser;
+            
+            return true;
         }
         catch (e) {
             throw e;

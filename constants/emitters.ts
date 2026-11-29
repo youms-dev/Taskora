@@ -23,3 +23,7 @@ export const REFRESH_AUTH = "refresh-auth";
 export const LOCK = "lock";
 
 export const UNLOCK = "unlock";
+
+export const REFRESH_SETTING = "refresh-setting";
+
+export const REFRESH_SESSIONS = "refresh-sessions";

@@ -8,11 +8,10 @@ import { useSharedValue } from "react-native-reanimated";
 import { useFolders } from "../database/use-folders";
 import { useTasks } from "../database/use-tasks";
 import { useToast } from "../use-toast";
-import { SettingType } from "@/types/database/setting";
 
 export const LIMIT = 10;
 
-export const useTasksData = (user: UserType | null, setting: Required<SettingType> | null) => {
+export const useTasksData = (user: UserType | null) => {
     const [tasks, setTasks] = useState<TaskType[]>([]);
     const [folders, setFolders] = useState<FolderType[]>([]);
     const scrollY = useSharedValue<number>(0);

@@ -9,3 +9,5 @@ export const DELETE_CATEGORY = "delete_reminder";
 export const MARK_DONE_CATEGORY = "mark_done";
 
 export const REMINDER_CHANNEL = "reminder_";
+
+export const SYNC_CHANNEL = "sync-channel";
