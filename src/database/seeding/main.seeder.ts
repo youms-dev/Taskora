@@ -52,6 +52,20 @@ export class MainSeeder implements Seeder {
                 return;
             }
 
+            await Promise.all(Array(50).fill(0).map(async (_, i) => {
+                const folder = await folderFactory.save({
+                    user,
+                });
+
+                await dataSource
+                    .getRepository(SyncChanges)
+                    .save({
+                        idEntity: folder.idFolder,
+                        action: i % 2 == 0 ? SyncAction.INSERT : SyncAction.DELETE,
+                        entity_table: EntityTable.FOLDER,
+                    });
+            }));
+
             await Promise.all(Array(200).fill(0).map(async (_, i) => {
                 const task = await taskFactory.save({
                     user,
@@ -62,7 +76,7 @@ export class MainSeeder implements Seeder {
                     .getRepository(SyncChanges)
                     .save({
                         idEntity: task.idTask,
-                        action: SyncAction.INSERT,
+                        action: i % 2 != 0 ? SyncAction.INSERT : SyncAction.DELETE,
                         entity_table: EntityTable.TASK,
                     });
             }));

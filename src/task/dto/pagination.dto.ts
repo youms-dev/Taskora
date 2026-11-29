@@ -1,11 +1,11 @@
-import { IsNumber, IsOptional, IsPositive, IsString } from "class-validator";
+import { IsOptional, IsString } from "class-validator";
 
 export class PaginationDto {
     @IsString()
     @IsOptional()
-    skip: string;
+    skip?: number;
 
     @IsString()
     @IsOptional()
-    take: string;
+    take?: number;
 }

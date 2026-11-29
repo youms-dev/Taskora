@@ -11,6 +11,7 @@ import { TaskModule } from "./task/task.module";
 import { UserModule } from "./user/user.module";
 import { SessionModule } from './session/session.module';
 import { SettingModule } from './setting/setting.module';
+import { FolderModule } from './folder/folder.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { SettingModule } from './setting/setting.module';
     AuthModule,
     SessionModule,
     SettingModule,
+    FolderModule,
   ],
   controllers: [AppController],
 })

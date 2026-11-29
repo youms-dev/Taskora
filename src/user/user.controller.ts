@@ -47,4 +47,9 @@ export class UserController {
   addPassword(@Body() data: AddPasswordDto, @Req() req: any) {
     return this.userService.addPassword(req, data);
   }
+
+  @Post()
+  getUser(@Req() req: any) {
+    return req.user;
+  }
 }

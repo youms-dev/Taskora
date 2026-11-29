@@ -56,4 +56,23 @@ export class SessionService {
 
         return true;
     }
+
+    async getSessions(user: User) {
+        if (!user) {
+            throw new NotFoundException("User not found!");
+        }
+
+        const sessions = await this.sessionRepo.find({
+            where: {
+                user: {
+                    idUser: user.idUser,
+                },
+            },
+        });
+
+        return sessions.map(s => ({
+            ...s,
+            idUser: user.idUser,
+        }));
+    }
 }
