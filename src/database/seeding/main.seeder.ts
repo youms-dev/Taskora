@@ -61,6 +61,7 @@ export class MainSeeder implements Seeder {
                     .getRepository(SyncChanges)
                     .save({
                         idEntity: folder.idFolder,
+                        user,
                         action: i % 2 == 0 ? SyncAction.INSERT : SyncAction.DELETE,
                         entity_table: EntityTable.FOLDER,
                     });
@@ -76,6 +77,7 @@ export class MainSeeder implements Seeder {
                     .getRepository(SyncChanges)
                     .save({
                         idEntity: task.idTask,
+                        user,
                         action: i % 2 != 0 ? SyncAction.INSERT : SyncAction.DELETE,
                         entity_table: EntityTable.TASK,
                     });

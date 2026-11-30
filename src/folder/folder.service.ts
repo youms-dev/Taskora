@@ -4,7 +4,7 @@ import { Folder } from 'src/database/entities/folder.entity';
 import { EntityTable, SyncAction, SyncChanges } from 'src/database/entities/sync_changes.entity';
 import { User } from 'src/database/entities/user.entity';
 import { MoreThan, Repository } from 'typeorm';
-import { SyncDto } from './dto/sync.dto';
+import { SyncFoldersDto } from './dto/sync-folders.dto';
 
 @Injectable()
 export class FolderService {
@@ -13,13 +13,16 @@ export class FolderService {
         @InjectRepository(SyncChanges) private syncRepo: Repository<SyncChanges>,
     ) { }
 
-    async pullFolders(user: User, query: Omit<SyncDto, "cursor">, cursor: number) {
+    async pullFolders(user: User, query: Omit<SyncFoldersDto, "cursor">, cursor: number) {
         if (!user) {
             throw new NotFoundException("User not found!");
         }
 
         const data = await this.syncRepo.find({
             where: {
+                user: {
+                    idUser: user.idUser,
+                },
                 entity_table: EntityTable.FOLDER,
                 cursor: MoreThan(cursor),
             },
@@ -36,6 +39,9 @@ export class FolderService {
                 if (e.action == SyncAction.INSERT) {
                     const folder = await this.folderRepo.findOne({
                         where: {
+                            user: {
+                                idUser: user.idUser,
+                            },
                             idFolder: e.idEntity,
                         },
                     });
@@ -51,11 +57,11 @@ export class FolderService {
         }
 
         return data.map(e => {
-            const folder = folders.find(f => f.idFolder == e.idEntity);
+            const folder = folders.find(f => f.idFolder == e.idEntity) ?? null;
 
             return ({
                 ...e,
-                folder: folder ?? null,
+                folder,
             });
         });
     }

@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, JoinColumn, OneToMany, OneToOne, Prim
 import { Folder } from "./folder.entity";
 import { Session } from "./session.entity";
 import { Setting } from "./setting.entity";
+import { SyncChanges } from "./sync_changes.entity";
 import { Task } from "./task.entity";
 
 export enum SESSION_PROVIDER {
@@ -70,4 +71,7 @@ export class User {
 
     @OneToOne(() => Folder, (folder) => folder.user)
     folders: Folder[];
+
+    @OneToMany(() => SyncChanges, (s) => s.user)
+    syncChanges: SyncChanges[];
 }

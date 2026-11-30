@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { User } from "./user.entity";
 
 export enum EntityTable {
     TASK = "TASK",
@@ -41,4 +42,13 @@ export class SyncChanges {
         name: "created_at",
     })
     createdAt?: Date;
+
+    @ManyToOne(() => User, (user) => user.syncChanges, {
+        onDelete: "CASCADE",
+        nullable: true,
+    })
+    @JoinColumn({
+        name: "id_user",
+    })
+    user: User;
 }
