@@ -55,7 +55,7 @@ export default function Login() {
   const passwordRef = useRef<TextInput>(null);
   const [_2fa, set_2fa] = useState<boolean>(false);
   const codeRef = useRef<TextInput>(null);
-  const { getUser, createUser } = useUsers();
+  const { createUser } = useUsers();
   const providerRef = useRef<AUTH_PROVIDER>(null);
   const { createSession } = useSessions();
 

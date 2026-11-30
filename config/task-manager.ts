@@ -1,25 +1,26 @@
 import { LANGUAGE_STORAGE } from "@/constants/async-storage";
+import { FOLDERS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { DELETE_CATEGORY, MARK_DONE_CATEGORY, SNOOZE_CATEGORY, SYNC_CHANNEL } from "@/constants/notifications";
 import { AUTH_STORE, DEVICE_STORE } from "@/constants/secure-store";
 import { api } from "@/lib/axios";
+import { emitter } from "@/lib/event-emitter";
 import { backgroundDeleteTask, backgroundMarkTaskDone, backgroundUpdateTaskNotification } from "@/services/notification";
-import { pullFolder, pullSessions, pullSetting, pullUser } from "@/services/pull";
+import { pullFolder, pullSessions, pullSetting, pullTask, pullUser } from "@/services/pull";
 import { AuthType } from "@/types/auth";
 import { FolderType } from "@/types/database/folder";
 import { SessionType, SQLiteSessionType } from "@/types/database/session";
 import { SettingType } from "@/types/database/setting";
 import { SyncQueueType } from "@/types/database/sync";
+import { TaskType } from "@/types/database/task";
 import { UserType } from "@/types/database/user";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as BackgroundTask from "expo-background-task";
 import * as Notification from "expo-notifications";
 import { dismissNotificationAsync, NotificationContent, NotificationTaskPayload, NotificationTriggerInput, SchedulableTriggerInputTypes, scheduleNotificationAsync } from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
-import * as TaskManager from "expo-task-manager";
 import * as SQLite from "expo-sqlite";
-import * as BackgroundTask from "expo-background-task";
+import * as TaskManager from "expo-task-manager";
 import { DATABASE_NAME } from "./sql";
-import { emitter } from "@/lib/event-emitter";
-import { FOLDERS_CHANGED } from "@/constants/emitters";
 
 export const NOTIFICATION_BACKGROUND_MANAGEMENT = "notification-background-management";
 export const BACKGROUND_TASK_MANAGEMENT = "background-task-management";
@@ -118,143 +119,11 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         },
     });
 
-    // console.log("\n\n\n");
-
-    // console.log("Fetching user ...");
-
-    // const { data: user } = await api.post<UserType & { setting: SettingType }>("/user");
-
-    // console.log("User :", user);
-
-    // User
-
-    // console.log("\n\n");
-    // console.log("Saving user ...");
-    // console.log("\n\n");
-
-    // const { setting, ...rest } = user;
-
-    // await pullUser({ ...rest }, auth.user.id);
-
-    // console.log("\n\n");
-    // console.log("User saved");
-    // console.log("\n\n");
-
-    // Setting
-
-    // console.log("\n\n");
-    // console.log("Setting :", setting);
-    // console.log("\n\n");
-
-    // console.log("\n\n");
-    // console.log("Saving setting ...");
-    // console.log("\n\n");
-
-    // await pullSetting(setting, auth.user.id);
-
-    // console.log("\n\n");
-    // console.log("Setting saved");
-    // console.log("\n\n");
-
-    // Sessions
-
-    // console.log("\n\n");
-    // console.log("Pulling sessions ...");
-    // console.log("\n\n");
-
-    // const { data: sessions } = await api.post<SessionType[]>("/session/list");
-
-    // // console.log("\n\n");
-    const idDevice = await SecureStore.getItemAsync(DEVICE_STORE) ?? "";
-
-    // // console.log("Device id :", idDevice);
-    // // console.log("\n\n");
-
-    // console.log("\n\n");
-    // console.log("Sessions :", sessions);
-    // console.log("\n\n");
-
-    // console.log("\n\n");
-    // console.log("Saving sessions ...");
-    // console.log("\n\n");
-
-    // await pullSessions(sessions.filter(s => s.idDevice != idDevice));
-
-    // console.log("\n\n");
-    // console.log("Sessions saved");
-    // console.log("\n\n");
-
-    // if (!setting.autoSync) {
-    //     console.log("Synchronization not allowed!");
-    // return BackgroundTask.BackgroundTaskResult.Success;
-    // }
-
-    let errorOccurred = false;
-
-    //  Folders 
-
-    // console.log("\n\n");
-    // console.log("Fetching folders ...");
-    // console.log("\n\n");
-
-
     const db = await SQLite.openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
-    const session: SQLiteSessionType | null = await db.getFirstAsync(`
-        SELECT * FROM session 
-        WHERE 
-            id_user = ?
-        AND  
-            id_device = ?
-        `,
-        [
-            auth.user.id,
-            idDevice
-        ]
-    );
 
-    let foldersLength = 0;
-    let pullFolders = true;
-    let pullFoldersLimit = 10;
-
-    try {
-        while (pullFolders) {
-            const { data: folders } = await api.post<(SyncQueueType & {
-                cursor: number;
-                folder: FolderType | null,
-            })[]>(`/folder/pull?skip=${foldersLength}&take=${pullFoldersLimit}`, {
-                cursor: session?.sync_cursor ?? 0,
-            });
-
-            if (folders.length == 0) {
-                pullFolders = false;
-            }
-            else {
-                console.log("\n\n\n\n");
-                console.log("Batch :", foldersLength);
-                console.log("Folders :", folders);
-                console.log("\n\n\n\n");
-
-                for (const folder of folders) {
-                    await pullFolder(db, folder, idDevice, auth.user.id);
-                }
-                foldersLength += folders.length;
-            }
-        }
-    }
-    catch (e) {
-        console.log("Pull folders error :", e);
-        pullFolders = false;
-        errorOccurred = true;
-    }
-
-    foldersLength > 0 && emitter.emit(FOLDERS_CHANGED);
-    console.log("\n\n\n\n");
-    console.log("Folders length :", foldersLength);
-    console.log("\n\n\n\n");
-
-    console.log("New folders :", await db.getAllAsync("SELECT * FROM folder"));
+    let result: "error" | "success" = await pullData(auth, db);
 
     console.log("\n\n\n\n");
     console.log("All done.");
@@ -263,8 +132,213 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
 
     await Notification.dismissNotificationAsync(syncingNotificationId);
 
-    if (errorOccurred) {
+    if (result == "error") {
         return BackgroundTask.BackgroundTaskResult.Failed;
     }
     return BackgroundTask.BackgroundTaskResult.Success;
 });
+
+export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase): Promise<"error" | "success"> {
+    try {
+
+        // User
+
+        console.log("\n\n\n");
+        console.log("Fetching user ...");
+        console.log("\n\n\n");
+
+        const { data: user } = await api.post<UserType & { setting: SettingType }>("/user");
+
+        console.log("\n\n\n");
+        console.log("User :", user);
+        console.log("\n\n\n");
+
+        console.log("\n\n");
+        console.log("Saving user ...");
+        console.log("\n\n");
+
+        const { setting, ...rest } = user;
+
+        await pullUser({ ...rest }, auth.user.id);
+
+        console.log("\n\n");
+        console.log("User saved");
+        console.log("\n\n");
+
+        // Setting
+
+        console.log("\n\n");
+        console.log("Setting :", setting);
+        console.log("\n\n");
+
+        console.log("\n\n");
+        console.log("Saving setting ...");
+        console.log("\n\n");
+
+        await pullSetting(setting, auth.user.id);
+
+        console.log("\n\n");
+        console.log("Setting saved");
+        console.log("\n\n");
+
+        // Sessions
+
+        console.log("\n\n");
+        console.log("Pulling sessions ...");
+        console.log("\n\n");
+
+        const { data: sessions } = await api.post<SessionType[]>("/session/list");
+
+        console.log("\n\n");
+        const idDevice = await SecureStore.getItemAsync(DEVICE_STORE) ?? "";
+
+        console.log("Device id :", idDevice);
+        console.log("\n\n");
+
+        console.log("\n\n");
+        console.log("Sessions :", sessions);
+        console.log("\n\n");
+
+        console.log("\n\n");
+        console.log("Saving sessions ...");
+        console.log("\n\n");
+
+        await pullSessions(sessions.filter(s => s.idDevice != idDevice));
+
+        console.log("\n\n");
+        console.log("Sessions saved");
+        console.log("\n\n");
+
+        if (!setting.autoSync) {
+            console.log("Synchronization not allowed!");
+            return "success";
+        }
+
+        const session: SQLiteSessionType | null = await db.getFirstAsync(`
+            SELECT * FROM session 
+            WHERE 
+                id_user = ?
+            AND  
+                id_device = ?
+            `,
+            [
+                auth.user.id,
+                idDevice
+            ]
+        );
+
+        let errorOccurred = false;
+
+        //  Folders 
+
+        console.log("\n\n");
+        console.log("Fetching folders ...");
+        console.log("\n\n");
+
+        let foldersLength = 0;
+        let pullFolders = true;
+        let pullFoldersLimit = 10;
+
+        try {
+            while (pullFolders) {
+                const { data: folders } = await api.post<(SyncQueueType & {
+                    idUser: string;
+                    cursor: number;
+                    folder: FolderType | null,
+                })[]>(`/folder/pull?skip=${foldersLength}&take=${pullFoldersLimit}`, {
+                    cursor: session?.sync_cursor ?? 0,
+                });
+
+                if (folders.length == 0) {
+                    pullFolders = false;
+                }
+                else {
+                    console.log("\n\n\n\n");
+                    console.log("Batch :", foldersLength);
+                    console.log("Folders :", folders);
+                    console.log("\n\n\n\n");
+
+                    for (const folder of folders) {
+                        await pullFolder(db, folder, idDevice);
+                    }
+                    foldersLength += folders.length;
+                }
+            }
+        }
+        catch (e) {
+            console.log("Pull folders error :", e);
+            pullFolders = false;
+            errorOccurred = true;
+        }
+
+        foldersLength > 0 && emitter.emit(FOLDERS_CHANGED);
+        console.log("\n\n\n\n");
+        console.log("Folders length :", foldersLength);
+        console.log("\n\n\n\n");
+
+        console.log("New folders :", await db.getAllAsync("SELECT * FROM folder"));
+
+        //  Tasks 
+
+        console.log("\n\n\n\n");
+        console.log("Fetching tasks ...");
+        console.log("\n\n\n\n");
+
+        let tasksLength = 0;
+        let pullTasks = true;
+        let pullTasksLimit = 10;
+
+        try {
+            while (pullTasks) {
+                const { data: tasks } = await api.post<(SyncQueueType & {
+                    idUser: string;
+                    cursor: number;
+                    task: (TaskType & {
+                        folder: FolderType;
+                    }) | null,
+                })[]>(`/task/pull?skip=${tasksLength}&take=${pullTasksLimit}`, {
+                    cursor: session?.sync_cursor ?? 0,
+                });
+
+                if (tasks.length == 0) {
+                    pullTasks = false;
+                }
+                else {
+                    console.log("\n\n\n\n");
+                    console.log("Batch :", tasksLength);
+                    console.log("Tasks :", tasks);
+                    console.log("\n\n\n\n");
+
+                    for (const task of tasks) {
+                        await pullTask(db, task, idDevice);
+                    }
+                    tasksLength += tasks.length;
+                }
+            }
+        }
+        catch (e) {
+            console.log("Pull tasks error :", e);
+            pullTasks = false;
+            errorOccurred = true;
+        }
+
+        if (tasksLength > 0) {
+            emitter.emit(TASKS_CHANGED);
+            emitter.emit(FOLDERS_CHANGED);
+        }
+
+        console.log("\n\n\n\n");
+        console.log("Tasks length :", tasksLength);
+        console.log("\n\n\n\n");
+
+        console.log("New tasks :", await db.getAllAsync("SELECT * FROM task"));
+
+        if (errorOccurred) {
+            return "error";
+        }
+        return "success";
+    }
+    catch (e) {
+        return "error";
+    }
+}

@@ -9,7 +9,7 @@ import { FolderType } from "@/types/database/folder";
 import { SessionType } from "@/types/database/session";
 import { NotificationSoundType, SettingType, SQLiteSettingType } from "@/types/database/setting";
 import { SyncAction, SyncQueueType } from "@/types/database/sync";
-import { SQLiteTaskType, TaskTypeSync } from "@/types/database/task";
+import { SQLiteTaskType, TaskType, TaskTypeSync } from "@/types/database/task";
 import { UserType } from "@/types/database/user";
 import { createId } from "@paralleldrive/cuid2";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -17,7 +17,7 @@ import * as Notification from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
-async function setNotification(entry: TaskTypeSync, plannedDate: Date | number, setting: SQLiteSettingType | null) {
+async function setNotification(entry: TaskType, plannedDate: Date | number, setting: SQLiteSettingType | null) {
     let sound: NotificationSoundType | null = null;
 
     if (setting?.notification_sound) {
@@ -33,7 +33,7 @@ async function setNotification(entry: TaskTypeSync, plannedDate: Date | number, 
                 }
                 return setting?.language == "fr" ? "(Évènement)" : "(Event)";
             })(),
-            body: entry.content ?? null,
+            body: entry.content,
             sound: sound ? sound.fileName : "sound02.wav",
             categoryIdentifier: entry.type == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
             data: {
@@ -49,138 +49,206 @@ async function setNotification(entry: TaskTypeSync, plannedDate: Date | number, 
     });
 }
 
-export async function pullTask(entry: TaskTypeSync, action: SyncAction) {
-    const db = await openDatabaseAsync(DATABASE_NAME, {
-        useNewConnection: true,
-    });
-
+export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
+    idUser: string;
+    task: (Omit<TaskType, "idFolder"> & {
+        folder: FolderType | null;
+    }) | null,
+    cursor: number;
+}, idDevice: string) {
     try {
-        const task: SQLiteTaskType | null = await db.getFirstAsync("SELECT * FROM task WHERE id_task = ?", [entry.idTask]);
+        const task: SQLiteTaskType | null = await db.getFirstAsync("SELECT * FROM task WHERE id_task = ?", [entry.idEntity]);
 
         const setting: SQLiteSettingType | null = await db.getFirstAsync("SELECT s.* FROM setting s JOIN user u ON u.id_setting = s.id_setting WHERE id_user = ?", [entry.idUser]);
 
-        const plannedDate = new Date(entry.startAt).getTime() - ((entry.remindBefore ?? 0) * 60 * 1000);
-
         // Delete
 
-        if (action == SyncAction.DELETE) {
+        if (entry.action == SyncAction.DELETE) {
             await db.withTransactionAsync(async () => {
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idTask]);
-                await db.runAsync("DELETE FROM task WHERE id_task = ?", [entry.idTask]);
+                await db.runAsync("DELETE FROM task WHERE id_task = ?", [entry.idEntity]);
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idEntity]);
+
+                await db.runAsync(`
+                    UPDATE session 
+                    SET sync_cursor = ?
+                    WHERE 
+                        id_device = ?
+                    AND 
+                        id_user = ?
+                `,
+                    [
+                        entry.cursor,
+                        idDevice,
+                        entry.idUser,
+                    ],
+                );
             });
             await Notification.dismissNotificationAsync(task?.notification_id ?? "");
             await Notification.cancelScheduledNotificationAsync(task?.notification_id ?? "");
         }
 
-        // Update
+        // Upsert
 
-        else if (task && action == SyncAction.INSERT) {
-            await db.withTransactionAsync(async () => {
-                if (entry.idFolder && entry.folder) {
-                    await db.runAsync("INSERT OR IGNORE INTO folder (id_folder, id_user, title, created_at, updated_at) VALUES(?, ?, ?, ?, ?)", [
-                        entry.idFolder,
-                        entry.folder.idUser,
-                        entry.folder.title,
-                        String(entry.folder.createdAt),
-                        String(entry.folder.updatedAt),
-                    ]);
-                }
-
-                await db.runAsync("UPDATE task SET id_folder = ?, title = ?, icon = ?, content = ?, done = ?, archived = ?, start_at = ?, end_at = ?, type = ?, pinned = ?, remind_before = ? WHERE id_task = ?", [
-                    entry.idFolder ?? null,
-                    entry.title ?? null,
-                    entry.icon ? JSON.stringify(entry.icon) : null,
-                    entry.content ?? null,
-                    entry.done != null ? Number(Boolean(entry.done)) : null,
-                    entry.archived != null ? Number(Boolean(entry.archived)) : null,
-                    new Date(entry.startAt).getTime(),
-                    entry.endAt ? new Date(entry.endAt).toString() : null,
-                    entry.type,
-                    entry.pinned != null ? Number(Boolean(entry.pinned)) : null,
-                    entry.remindBefore != null ? Number(entry.remindBefore) : null,
-                    task.id_task,
-                ]);
-
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idTask]);
-            });
-
-            const notificationChanged = (
-                task.start_at !== new Date(entry.startAt).getTime()
-                ||
-                task.title !== entry.title
-                ||
-                task.content !== entry.content
-                ||
-                task.type !== entry.type
-                ||
-                task.remind_before !== (entry.remindBefore ?? 0)
-            );
-
-            if (notificationChanged) {
-                if (Date.now() < new Date(plannedDate).getTime()) {
-                    const notificationId = await setNotification(entry, plannedDate, setting);
-
-                    await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, task.id_task]);
-                }
-                await Notification.cancelScheduledNotificationAsync(task.notification_id);
-                await Notification.dismissNotificationAsync(task.notification_id);
-            }
-        }
-
-        // Insert
-
-        else if (!task) {
-            const date = new Date();
+        else if (entry.task) {
+            const plannedDate = new Date(entry.task.startAt).getTime() - ((entry.task.remindBefore ?? 0) * 60 * 1000);
 
             await db.withTransactionAsync(async () => {
-                if (entry.idFolder && entry.folder) {
-                    await db.runAsync("INSERT OR IGNORE INTO folder (id_folder, id_user, title, created_at, updated_at) VALUES(?, ?, ?, ?, ?)", [
-                        entry.idFolder,
-                        entry.folder.idUser,
-                        entry.folder.title,
-                        String(entry.folder.createdAt),
-                        String(entry.folder.updatedAt),
-                    ]);
+                if (entry.task?.folder) {
+                    await db.runAsync(`
+                        INSERT INTO folder (
+                            id_folder, 
+                            id_user,
+                            title,
+                            created_at,
+                            updated_at
+                        )
+                        VALUES(?, ?, ?, ?, ?)
+                        ON CONFLICT (id_folder) 
+                        DO UPDATE SET 
+                        title = excluded.title,
+                        updated_at = "${String(new Date(entry.task.folder.updatedAt))}"
+                        `,
+                        [
+                            entry.task.folder.idFolder,
+                            entry.task.folder.idUser,
+                            entry.task.folder.title,
+                            String(entry.task.folder.createdAt),
+                            String(entry.task.folder.updatedAt),
+                        ]
+                    );
                 }
 
-                await db.runAsync("INSERT INTO task (id_task, id_folder, title, icon, content, done, archived, start_at, end_at, type, pinned, remind_before, notification_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
-                    entry.idTask,
-                    entry.idFolder ?? null,
-                    entry.title ?? null,
-                    entry.icon ? JSON.stringify(entry.icon) : null,
-                    entry.content ?? null,
-                    entry.done != null ? Number(Boolean(entry.done)) : null,
-                    entry.archived != null ? Number(Boolean(entry.archived)) : null,
-                    new Date(entry.startAt).getTime(),
-                    entry.endAt ? new Date(entry.endAt).toString() : null,
-                    entry.type,
-                    entry.pinned != null ? Number(Boolean(entry.pinned)) : null,
-                    entry.remindBefore != null ? Number(entry.remindBefore) : null,
-                    createId(),
-                ]);
+                if (task) {
+                    const notificationChanged = (
+                        new Date(task.start_at).getTime() !== new Date(Number(entry.task!.startAt)).getTime()
+                        ||
+                        task.title !== entry.task!.title
+                        ||
+                        task.content !== entry.task!.content
+                        ||
+                        task.type !== entry.task!.type.toLowerCase()
+                        ||
+                        task.remind_before !== (entry.task!.remindBefore ?? 0)
+                    );
 
-                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idTask]);
+                    if (notificationChanged) {
+                        if (Date.now() < new Date(plannedDate).getTime()) {
+                            const { folder, ...rest } = entry.task!;
+                            const notificationId = await setNotification({ ...rest }, plannedDate, setting);
+
+                            await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, task.id_task]);
+                        }
+                        await Notification.cancelScheduledNotificationAsync(task.notification_id);
+                        await Notification.dismissNotificationAsync(task.notification_id);
+                    }
+
+                    await db.runAsync(`
+                        UPDATE task 
+                        SET 
+                            id_folder = ?, 
+                            title = ?, 
+                            icon = ?, 
+                            content = ?, 
+                            done = ?, 
+                            archived = ?, 
+                            start_at = ?, 
+                            end_at = ?, 
+                            type = ?, 
+                            pinned = ?, 
+                            remind_before = ? 
+                        WHERE id_task = ?
+                        `,
+                        [
+                            entry.task!.folder?.idFolder ?? null,
+                            entry.task!.title ?? null,
+                            entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
+                            entry.task!.content ?? null,
+                            entry.task!.done != null ? Number(Boolean(entry.task!.done)) : null,
+                            entry.task!.archived != null ? Number(Boolean(entry.task!.archived)) : null,
+                            new Date(Number(entry.task!.startAt)).getTime(),
+                            entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
+                            entry.task!.type.toLowerCase(),
+                            entry.task!.pinned != null ? Number(Boolean(entry.task!.pinned)) : null,
+                            entry.task!.remindBefore != null ? Number(entry.task!.remindBefore) : null,
+                            entry.idEntity,
+                        ]
+                    );
+                }
+                else {
+                    let notificationId = createId();
+
+                    if (Date.now() < new Date(plannedDate).getTime()) {
+                        const { folder, ...rest } = entry.task!;
+                        notificationId = await setNotification({ ...rest }, plannedDate, setting);
+                    }
+
+                    await db.runAsync(`
+                        INSERT INTO task (
+                            id_task,
+                            id_user,
+                            id_folder,
+                            title,
+                            icon,
+                            content,
+                            done,
+                            archived,
+                            start_at,
+                            end_at,
+                            type,
+                            pinned,
+                            remind_before,
+                            notification_id
+                        )
+                        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        `,
+                        [
+                            entry.task!.idTask,
+                            entry.task!.idUser,
+                            entry.task!.folder?.idFolder ?? null,
+                            entry.task!.title ?? null,
+                            entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
+                            entry.task!.content ?? null,
+                            entry.task!.done != null ? Number(Boolean(entry.task!.done)) : null,
+                            entry.task!.archived != null ? Number(Boolean(entry.task!.archived)) : null,
+                            new Date(Number(entry.task!.startAt)).getTime(),
+                            entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
+                            entry.task!.type.toLowerCase(),
+                            entry.task!.pinned != null ? Number(Boolean(entry.task!.pinned)) : null,
+                            entry.task!.remindBefore != null ? Number(entry.task!.remindBefore) : null,
+                            notificationId,
+                        ]
+                    );
+                }
+
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ?", [entry.idEntity]);
+
+                await db.runAsync(`
+                    UPDATE session 
+                    SET sync_cursor = ?
+                    WHERE 
+                        id_device = ?
+                    AND 
+                        id_user = ?
+                `,
+                    [
+                        entry.cursor,
+                        idDevice,
+                        entry.idUser,
+                    ],
+                );
             });
-
-            if (date.getTime() < new Date(plannedDate).getTime()) {
-                const notificationId = await setNotification(entry, plannedDate, setting);
-
-                await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, entry.idTask]);
-            }
         }
     }
     catch (e) {
         console.log("Background pull task error :", e);
     }
-    finally {
-        await db.closeAsync();
-    }
 }
 
 export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
+    idUser: string;
     folder: FolderType | null,
     cursor: number;
-}, idDevice: string, idUser: string) {
+}, idDevice: string) {
     try {
         // Delete
 
@@ -200,7 +268,7 @@ export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
                     [
                         entry.cursor,
                         idDevice,
-                        idUser,
+                        entry.idUser,
                     ],
                 );
             });
@@ -243,7 +311,7 @@ export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
                     [
                         entry.cursor,
                         idDevice,
-                        idUser,
+                        entry.idUser,
                     ],
                 );
             });
