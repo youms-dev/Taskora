@@ -26,42 +26,41 @@ import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, useWindowD
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 interface Props {
-    entry: Date | number;
+    entry: number;
 }
 
 const Decrement = memo(({ entry }: Props) => {
-    const interval = useRef<ReturnType<typeof setInterval>>(null);
-    const entryFormatted = useMemo(() => new Date(entry), [entry]);
-    const [remaining, setRemaining] = useState<string>(() => String(entryFormatted.getHours()).padStart(2, "0") + " : " + String(entryFormatted.getMinutes()).padStart(2, "0"));
+    const [remaining, setRemaining] = useState<number>(entry);
 
     useEffect(() => {
-        interval.current && clearInterval(interval.current);
-        let hours = entryFormatted.getMinutes();
-        let mins = entryFormatted.getSeconds();
+        const deadline = Date.now() + entry;
 
-        interval.current = setInterval(() => {
-            if (mins > 0) {
-                mins--;
-                setRemaining(String(hours).padStart(2, "0") + " : " + String(mins).padStart(2, "0"));
-            }
-            else if (hours == 0 && mins == 0) {
-                interval.current && clearInterval(interval.current);
-            }
-            else {
-                mins = 59;
-                hours > 0 ? hours -= 1 : null;
-                setRemaining(String(hours).padStart(2, "0") + " : " + String(mins).padStart(2, "0"));
-            }
-        }, 1000);
+        const update = () => {
+            const diff = Math.max(0, deadline - Date.now());
 
-        return () => {
-            interval.current && clearInterval(interval.current);
-        }
-    }, [entryFormatted]);
+            setRemaining(diff);
+
+            if (diff === 0) {
+                clearInterval(interval);
+            }
+        };
+
+        update();
+
+        const interval = setInterval(update, 1000);
+
+        return () => clearInterval(interval);
+    }, [entry]);
+
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const min = Math.floor(totalSeconds / 60);
+    const sec = totalSeconds % 60;
 
     return (
         <Text>
-            {remaining}
+            {String(min).padStart(2, "0")}
+            {" : "}
+            {String(sec).padStart(2, "0")}
         </Text>
     );
 });
