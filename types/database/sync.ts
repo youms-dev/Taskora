@@ -1,5 +1,6 @@
 export type SyncQueueType = {
     id: string;
+    idUser: string;
     idEntity: string;
     entityTable: SyncTable;
     action: SyncAction;
@@ -8,6 +9,7 @@ export type SyncQueueType = {
 
 export type SQLiteSyncQueueType = {
     id: string;
+    id_user: string;
     id_entity: string;
     entity_table: SyncTable;
     action: SyncAction;

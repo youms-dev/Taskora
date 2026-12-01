@@ -8,11 +8,11 @@ export type TaskType = {
     icon?: string | null;
     content?: string | null;
     done?: boolean | null;
-    archived: boolean;
+    archived?: boolean | null;
     startAt: number;
     endAt?: Date | null;
     type: "event" | "task";
-    pinned?: boolean;
+    pinned?: boolean | null;
     remindBefore?: number | null;
     notificationId: string;
     createdAt: Date;

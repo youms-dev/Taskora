@@ -1,6 +1,5 @@
-import { DATABASE_NAME } from "@/config/sql";
 import { LANGUAGE_STORAGE } from "@/constants/async-storage";
-import { EVENTS_CHANGED, FOLDERS_CHANGED, REFRESH_AUTH, REFRESH_SESSIONS, REFRESH_SETTING, TASKS_CHANGED } from "@/constants/emitters";
+import { REFRESH_AUTH, REFRESH_SESSIONS, REFRESH_SETTING } from "@/constants/emitters";
 import { EVENT_REMINDER_CATEGORY, REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { AUTH_STORE } from "@/constants/secure-store";
 import { emitter } from "@/lib/event-emitter";
@@ -9,13 +8,13 @@ import { FolderType } from "@/types/database/folder";
 import { SessionType } from "@/types/database/session";
 import { NotificationSoundType, SettingType, SQLiteSettingType } from "@/types/database/setting";
 import { SyncAction, SyncQueueType } from "@/types/database/sync";
-import { SQLiteTaskType, TaskType, TaskTypeSync } from "@/types/database/task";
+import { SQLiteTaskType, TaskType } from "@/types/database/task";
 import { UserType } from "@/types/database/user";
 import { createId } from "@paralleldrive/cuid2";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notification from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
-import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
+import { SQLiteDatabase } from "expo-sqlite";
 
 async function setNotification(entry: TaskType, plannedDate: Date | number, setting: SQLiteSettingType | null) {
     let sound: NotificationSoundType | null = null;
@@ -50,7 +49,6 @@ async function setNotification(entry: TaskType, plannedDate: Date | number, sett
 }
 
 export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
-    idUser: string;
     task: (Omit<TaskType, "idFolder"> & {
         folder: FolderType | null;
     }) | null,
@@ -239,13 +237,10 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
             });
         }
     }
-    catch (e) {
-        console.log("Background pull task error :", e);
-    }
+    catch { }
 }
 
 export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
-    idUser: string;
     folder: FolderType | null,
     cursor: number;
 }, idDevice: string) {
@@ -317,16 +312,10 @@ export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
             });
         }
     }
-    catch (e) {
-        console.log("Background pull folder error :", e);
-    }
+    catch { }
 }
 
-export async function pullSessions(data: SessionType[]) {
-    const db = await openDatabaseAsync(DATABASE_NAME, {
-        useNewConnection: true,
-    });
-
+export async function pullSessions(db: SQLiteDatabase, data: SessionType[]): Promise<"success" | "error"> {
     try {
         await db.withTransactionAsync(async () => {
             await Promise.all(data.map(async (s) => {
@@ -363,23 +352,28 @@ export async function pullSessions(data: SessionType[]) {
         });
 
         emitter.emit(REFRESH_SESSIONS);
+
+        return "success";
     }
-    catch (e) {
-        console.log("Background pull session error :", e);
-    }
-    finally {
-        await db.closeAsync();
+    catch {
+        return "error";
     }
 }
 
-export async function pullSetting(data: SettingType, idUser: string) {
-    const db = await openDatabaseAsync(DATABASE_NAME, {
-        useNewConnection: true,
-    });
-
+export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser: string): Promise<"success" | "error"> {
     try {
         await db.withTransactionAsync(async () => {
-            const setting: SQLiteSettingType | null = await db.getFirstAsync(`SELECT s.* FROM setting s JOIN user u ON u.id_setting = s.id_setting WHERE u.id_user = ?`, [idUser]);
+            const setting: SQLiteSettingType | null = await db.getFirstAsync(`
+                SELECT s.* 
+                FROM setting s 
+                JOIN user u 
+                ON u.id_setting = s.id_setting 
+                WHERE u.id_user = ?
+                `,
+                [
+                    idUser,
+                ]
+            );
 
             if (!data.language) {
                 await AsyncStorage.removeItem(LANGUAGE_STORAGE);
@@ -413,22 +407,24 @@ export async function pullSetting(data: SettingType, idUser: string) {
         });
 
         emitter.emit(REFRESH_SETTING);
+        return "success";
     }
-    catch (e) {
-        console.log("Background update task error :", e);
-    }
-    finally {
-        await db.closeAsync();
+    catch {
+        return "error";
     }
 }
 
-export async function pullUser(data: UserType, idUser: string) {
-    const db = await openDatabaseAsync(DATABASE_NAME, {
-        useNewConnection: true,
-    });
-
+export async function pullUser(db: SQLiteDatabase, data: UserType, idUser: string): Promise<"success" | "error"> {
     try {
-        const user: SQLiteSettingType | null = await db.getFirstAsync(`SELECT * FROM user WHERE id_user = ?`, [idUser]);
+        const user: SQLiteSettingType | null = await db.getFirstAsync(`
+            SELECT * 
+            FROM user 
+            WHERE id_user = ?
+            `,
+            [
+                idUser
+            ]
+        );
 
         if (user) {
             await db.runAsync("UPDATE user SET name = ?, email = ?, photo = ?, provider = ?, updated_at = ? WHERE id_user = ?", [
@@ -457,11 +453,10 @@ export async function pullUser(data: UserType, idUser: string) {
         }
 
         emitter.emit(REFRESH_AUTH);
+
+        return "success";
     }
-    catch (e) {
-        console.log("Background update task error :", e);
-    }
-    finally {
-        await db.closeAsync();
+    catch {
+        return "error";
     }
 }

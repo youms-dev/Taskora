@@ -133,11 +133,11 @@ const initTasks = `
 `;
 
 const initSettings = `
-    INSERT INTO setting (id_setting) 
-    VALUES (
-        "${createId()}"
+INSERT INTO setting (id_setting) 
+VALUES (
+    "${createId()}"
     );
-`;
+    `;
 
 const drop = `
     DROP TABLE IF EXISTS session;
@@ -153,8 +153,8 @@ export const SQL_HEADER = `
     PRAGMA busy_timeout = 5000;
 `;
 
-// ${drop}
 export const INIT_DATABASE = `
+${drop}
     
     ${SQL_HEADER}
 
@@ -237,14 +237,16 @@ export const INIT_DATABASE = `
 
         FOREIGN KEY (id_user) REFERENCES user(id_user) ON DELETE CASCADE
     );
-    
+
     CREATE TABLE IF NOT EXISTS sync_queue (
         id TEXT NOT NULL PRIMARY KEY,
+        id_user TEXT NOT NULL,
         id_entity TEXT NOT NULL,
         entity_table TEXT NOT NULL CHECK (entity_table IN ('FOLDER', 'TASK')),
         action TEXT NOT NULL CHECK (action IN ('INSERT', 'DELETE')),
-        created_at TIMESTAMP DEFAULT ((datetime('now', 'localtime')))
+        created_at TIMESTAMP DEFAULT ((datetime('now', 'localtime'))),
+
+        FOREIGN KEY (id_user) REFERENCES user(id_user) ON DELETE CASCADE
     );
 
-    `;
-// ${initSettings}
+`;

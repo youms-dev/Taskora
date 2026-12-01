@@ -1,15 +1,16 @@
 import { LANGUAGE_STORAGE } from "@/constants/async-storage";
-import { FOLDERS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
+import { EVENTS_CHANGED, FOLDERS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { DELETE_CATEGORY, MARK_DONE_CATEGORY, SNOOZE_CATEGORY, SYNC_CHANNEL } from "@/constants/notifications";
 import { AUTH_STORE, DEVICE_STORE } from "@/constants/secure-store";
 import { api } from "@/lib/axios";
 import { emitter } from "@/lib/event-emitter";
 import { backgroundDeleteTask, backgroundMarkTaskDone, backgroundUpdateTaskNotification } from "@/services/notification";
 import { pullFolder, pullSessions, pullSetting, pullTask, pullUser } from "@/services/pull";
+import { pushFolders, pushSetting, pushTasks } from "@/services/push";
 import { AuthType } from "@/types/auth";
 import { FolderType } from "@/types/database/folder";
 import { SessionType, SQLiteSessionType } from "@/types/database/session";
-import { SettingType } from "@/types/database/setting";
+import { SettingType, SQLiteSettingType } from "@/types/database/setting";
 import { SyncQueueType } from "@/types/database/sync";
 import { TaskType } from "@/types/database/task";
 import { UserType } from "@/types/database/user";
@@ -123,7 +124,19 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         useNewConnection: true,
     });
 
-    let result: "error" | "success" = await pullData(auth, db);
+    let result: "error" | "success" = "success";
+
+    // const pushResult = await pushData(auth, db);
+
+    // if (pushResult == "error") {
+    //     result = pushResult;
+    // }
+
+    const pullResult = await pullData(auth, db);
+
+    if (pullResult == "error") {
+        result = pullResult;
+    }
 
     console.log("\n\n\n\n");
     console.log("All done.");
@@ -138,78 +151,40 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
     return BackgroundTask.BackgroundTaskResult.Success;
 });
 
-export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase): Promise<"error" | "success"> {
+export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force: boolean = false): Promise<"error" | "success"> {
     try {
+
+        let errorOccurred = false;
 
         // User
 
-        console.log("\n\n\n");
-        console.log("Fetching user ...");
-        console.log("\n\n\n");
-
         const { data: user } = await api.post<UserType & { setting: SettingType }>("/user");
-
-        console.log("\n\n\n");
-        console.log("User :", user);
-        console.log("\n\n\n");
-
-        console.log("\n\n");
-        console.log("Saving user ...");
-        console.log("\n\n");
 
         const { setting, ...rest } = user;
 
-        await pullUser({ ...rest }, auth.user.id);
+        const pullUserResult = await pullUser(db, { ...rest }, auth.user.id);
 
-        console.log("\n\n");
-        console.log("User saved");
-        console.log("\n\n");
+        if (pullUserResult == "error") {
+            errorOccurred = true;
+        }
 
         // Setting
 
-        console.log("\n\n");
-        console.log("Setting :", setting);
-        console.log("\n\n");
+        const pullSettingResult = await pullSetting(db, setting, auth.user.id);
 
-        console.log("\n\n");
-        console.log("Saving setting ...");
-        console.log("\n\n");
-
-        await pullSetting(setting, auth.user.id);
-
-        console.log("\n\n");
-        console.log("Setting saved");
-        console.log("\n\n");
+        if (pullSettingResult == "error") {
+            errorOccurred = true;
+        }
 
         // Sessions
 
-        console.log("\n\n");
-        console.log("Pulling sessions ...");
-        console.log("\n\n");
-
         const { data: sessions } = await api.post<SessionType[]>("/session/list");
 
-        console.log("\n\n");
         const idDevice = await SecureStore.getItemAsync(DEVICE_STORE) ?? "";
 
-        console.log("Device id :", idDevice);
-        console.log("\n\n");
+        await pullSessions(db, sessions.filter(s => s.idDevice != idDevice));
 
-        console.log("\n\n");
-        console.log("Sessions :", sessions);
-        console.log("\n\n");
-
-        console.log("\n\n");
-        console.log("Saving sessions ...");
-        console.log("\n\n");
-
-        await pullSessions(sessions.filter(s => s.idDevice != idDevice));
-
-        console.log("\n\n");
-        console.log("Sessions saved");
-        console.log("\n\n");
-
-        if (!setting.autoSync) {
+        if (!setting.autoSync && !force) {
             console.log("Synchronization not allowed!");
             return "success";
         }
@@ -223,21 +198,15 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
             `,
             [
                 auth.user.id,
-                idDevice
+                idDevice,
             ]
         );
 
-        let errorOccurred = false;
-
         //  Folders 
-
-        console.log("\n\n");
-        console.log("Fetching folders ...");
-        console.log("\n\n");
 
         let foldersLength = 0;
         let pullFolders = true;
-        let pullFoldersLimit = 10;
+        const pullFoldersLimit = 10;
 
         try {
             while (pullFolders) {
@@ -253,40 +222,26 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
                     pullFolders = false;
                 }
                 else {
-                    console.log("\n\n\n\n");
-                    console.log("Batch :", foldersLength);
-                    console.log("Folders :", folders);
-                    console.log("\n\n\n\n");
-
                     for (const folder of folders) {
                         await pullFolder(db, folder, idDevice);
                     }
+
                     foldersLength += folders.length;
                 }
             }
         }
         catch (e) {
-            console.log("Pull folders error :", e);
             pullFolders = false;
             errorOccurred = true;
         }
 
         foldersLength > 0 && emitter.emit(FOLDERS_CHANGED);
-        console.log("\n\n\n\n");
-        console.log("Folders length :", foldersLength);
-        console.log("\n\n\n\n");
-
-        console.log("New folders :", await db.getAllAsync("SELECT * FROM folder"));
 
         //  Tasks 
 
-        console.log("\n\n\n\n");
-        console.log("Fetching tasks ...");
-        console.log("\n\n\n\n");
-
         let tasksLength = 0;
         let pullTasks = true;
-        let pullTasksLimit = 10;
+        const pullTasksLimit = 10;
 
         try {
             while (pullTasks) {
@@ -304,34 +259,102 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
                     pullTasks = false;
                 }
                 else {
-                    console.log("\n\n\n\n");
-                    console.log("Batch :", tasksLength);
-                    console.log("Tasks :", tasks);
-                    console.log("\n\n\n\n");
-
                     for (const task of tasks) {
                         await pullTask(db, task, idDevice);
                     }
+
                     tasksLength += tasks.length;
                 }
             }
         }
         catch (e) {
-            console.log("Pull tasks error :", e);
             pullTasks = false;
             errorOccurred = true;
         }
 
+        // Cursor
+
+        const data: { sync_cursor: number } | null = await db.getFirstAsync(`
+                SELECT sync_cursor
+                FROM session
+                WHERE id_device = ?
+                AND id_user = ?
+            `,
+            [
+                idDevice,
+                auth.user.id,
+            ]
+        );
+
+        if (data) {
+            await api.patch("/session/update-cursor", {
+                cursor: data.sync_cursor,
+            });
+        }
+
         if (tasksLength > 0) {
             emitter.emit(TASKS_CHANGED);
+            emitter.emit(EVENTS_CHANGED);
             emitter.emit(FOLDERS_CHANGED);
         }
 
-        console.log("\n\n\n\n");
-        console.log("Tasks length :", tasksLength);
-        console.log("\n\n\n\n");
+        if (errorOccurred) {
+            return "error";
+        }
+        return "success";
+    }
+    catch (e) {
+        return "error";
+    }
+}
 
-        console.log("New tasks :", await db.getAllAsync("SELECT * FROM task"));
+export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promise<"error" | "success"> {
+    try {
+
+        // Setting
+
+        const setting: SQLiteSettingType | null = await db.getFirstAsync(`
+            SELECT s.* 
+            FROM setting s
+            JOIN user u
+            ON u.id_setting = s.id_setting
+            WHERE u.id_user = ? 
+            `,
+            [
+                auth.user.id,
+            ]
+        );
+
+        let errorOccurred = false;
+
+        // Setting
+
+        const pushSettingResult = await pushSetting(setting);
+
+        if (pushSettingResult == "error") {
+            errorOccurred = true;
+        }
+
+        if (!setting || !setting.auto_sync) {
+            console.log("Synchronization not allowed!");
+            return "success";
+        }
+
+        //  Folders 
+
+        const pushFoldersResult = await pushFolders(db, auth);
+
+        if (pushFoldersResult == "error") {
+            errorOccurred = true;
+        }
+
+        //  Tasks 
+
+        const pushTasksResult = await pushTasks(db, auth);
+
+        if (pushTasksResult == "error") {
+            errorOccurred = true;
+        }
 
         if (errorOccurred) {
             return "error";
