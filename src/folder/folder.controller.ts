@@ -1,7 +1,8 @@
 import { Body, Controller, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { FolderService } from './folder.service';
 import { JwtAuthGard } from 'src/guards/jwt-auth.guard';
-import { SyncFoldersDto } from './dto/sync-folders.dto';
+import { PullFoldersDto } from './dto/pull-folders.dto';
+import { PushFoldersDto } from './dto/push-folders.dto';
+import { FolderService } from './folder.service';
 
 @UseGuards(JwtAuthGard)
 @Controller('folder')
@@ -9,7 +10,12 @@ export class FolderController {
   constructor(private readonly folderService: FolderService) { }
 
   @Post("pull")
-  syncFolder(@Query() query: Omit<SyncFoldersDto, "cursor">, @Body() body: Pick<SyncFoldersDto, "cursor">, @Req() req: any) {
+  pullFolder(@Query() query: Omit<PullFoldersDto, "cursor">, @Body() body: Pick<PullFoldersDto, "cursor">, @Req() req: any) {
     return this.folderService.pullFolders(req.user, query, body.cursor);
+  }
+
+  @Post("push")
+  pushFolder(@Body() data: PushFoldersDto, @Req() req: any) {
+    return this.folderService.pushFolders(data, req.user);
   }
 }

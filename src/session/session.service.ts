@@ -5,6 +5,7 @@ import { User } from 'src/database/entities/user.entity';
 import { AuthPayload } from 'src/types/auth';
 import { Repository } from 'typeorm';
 import { DeleteSessionDto } from './dto/delete.dto';
+import { UpdateCursorDto } from './dto/update-cursor.dto';
 
 @Injectable()
 export class SessionService {
@@ -74,5 +75,20 @@ export class SessionService {
             ...s,
             idUser: user.idUser,
         }));
+    }
+
+    async updateCursor(req: any, data: UpdateCursorDto) {
+        const session = req.session as Session;
+
+        if (!session) {
+            throw new NotFoundException("Session not found!");
+        }
+
+        await this.sessionRepo.save({
+            ...session,
+            syncCursor: data.cursor,
+        })
+
+        return true;
     }
 }

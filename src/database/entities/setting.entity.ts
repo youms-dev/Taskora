@@ -9,9 +9,10 @@ export class Setting {
     idSetting: string;
 
     @Column({
+        type: "text",
         nullable: true,
     })
-    language?: string;
+    language?: string | null;
 
     @Column({
         name: "confirm_before_delete",

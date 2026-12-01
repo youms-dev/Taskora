@@ -1,19 +1,22 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { Folder } from 'src/database/entities/folder.entity';
 import { EntityTable, SyncAction, SyncChanges } from 'src/database/entities/sync_changes.entity';
 import { User } from 'src/database/entities/user.entity';
-import { MoreThan, Repository } from 'typeorm';
-import { SyncFoldersDto } from './dto/sync-folders.dto';
+import { DataSource, MoreThan, Repository } from 'typeorm';
+import { PullFoldersDto } from './dto/pull-folders.dto';
+import { PushFoldersDto } from './dto/push-folders.dto';
 
 @Injectable()
 export class FolderService {
     constructor(
         @InjectRepository(Folder) private folderRepo: Repository<Folder>,
         @InjectRepository(SyncChanges) private syncRepo: Repository<SyncChanges>,
+        @InjectDataSource()
+        private dataSource: DataSource,
     ) { }
 
-    async pullFolders(user: User, query: Omit<SyncFoldersDto, "cursor">, cursor: number) {
+    async pullFolders(user: User, query: Omit<PullFoldersDto, "cursor">, cursor: number) {
         if (!user) {
             throw new NotFoundException("User not found!");
         }
@@ -28,6 +31,9 @@ export class FolderService {
             },
             skip: +query.skip,
             take: +query.take,
+            order: {
+                cursor: "ASC",
+            }
         });
 
         const folders: (Folder & {
@@ -61,8 +67,58 @@ export class FolderService {
 
             return ({
                 ...e,
+                idUser: user.idUser,
                 folder,
             });
         });
+    }
+
+    async pushFolders({ folders }: PushFoldersDto, user: User) {
+        if (!user) {
+            throw new NotFoundException("User not found!");
+        }
+
+        if (folders.length == 0) {
+            return true;
+        }
+
+        try {
+            for (const folder of folders) {
+                await this.dataSource.transaction(async () => {
+                    if (folder.action == SyncAction.DELETE) {
+                        await this.folderRepo.delete({
+                            idFolder: folder.idEntity,
+                        });
+
+                        await this.syncRepo.save({
+                            user,
+                            idEntity: folder.idEntity,
+                            entity_table: EntityTable.FOLDER,
+                            action: SyncAction.DELETE,
+                        });
+                    }
+                    else if (folder.folder) {
+                        await this.folderRepo.save({
+                            ...folder.folder,
+                            user,
+                            createdAt: new Date(folder.folder.createdAt),
+                            updatedAt: new Date(folder.folder.updatedAt),
+                        });
+
+                        await this.syncRepo.save({
+                            user,
+                            idEntity: folder.idEntity,
+                            entity_table: EntityTable.FOLDER,
+                            action: SyncAction.INSERT,
+                        });
+                    }
+                });
+            }
+
+            return true;
+        }
+        catch {
+            throw new InternalServerErrorException("An error occurred!");
+        }
     }
 }

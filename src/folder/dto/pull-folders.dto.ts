@@ -1,6 +1,6 @@
 import { IsInt, IsNotEmpty, IsString } from "class-validator";
 
-export class SyncFoldersDto {
+export class PullFoldersDto {
     @IsInt({
         message: "cursor must be a number",
     })

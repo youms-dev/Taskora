@@ -1,20 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { Folder } from 'src/database/entities/folder.entity';
 import { EntityTable, SyncAction, SyncChanges } from 'src/database/entities/sync_changes.entity';
 import { Task } from 'src/database/entities/task.entity';
 import { User } from 'src/database/entities/user.entity';
-import { MoreThan, Repository } from 'typeorm';
-import { SyncTasksDto } from './dto/sync-tasks.dto';
+import { DataSource, MoreThan, Repository } from 'typeorm';
+import { PullTasksDto } from './dto/pull-tasks.dto';
+import { PushTasksDto } from './dto/push-tasks.dto';
 
 @Injectable()
 export class TaskService {
     constructor(
         @InjectRepository(Task) private taskRepo: Repository<Task>,
         @InjectRepository(SyncChanges) private syncRepo: Repository<SyncChanges>,
+        @InjectRepository(Folder) private folderRepo: Repository<Folder>,
+        @InjectDataSource() private dataSource: DataSource,
     ) { }
 
-    async pullTasks(user: User, query: Omit<SyncTasksDto, "cursor">, cursor: number) {
+    async pullTasks(user: User, query: Omit<PullTasksDto, "cursor">, cursor: number) {
         if (!user) {
             throw new NotFoundException("User not found!");
         }
@@ -29,6 +32,9 @@ export class TaskService {
             },
             skip: +query.skip,
             take: +query.take,
+            order: {
+                cursor: "ASC",
+            }
         });
 
         const tasks: (Omit<Task, "folder"> & {
@@ -72,8 +78,113 @@ export class TaskService {
 
             return ({
                 ...e,
+                idUser: user.idUser,
                 task,
             });
         });
+    }
+
+    async pushTasks({ tasks }: PushTasksDto, user: User) {
+        if (!user) {
+            throw new NotFoundException("User not found!");
+        }
+
+        if (tasks.length == 0) {
+            return true;
+        }
+
+        try {
+            for (const task of tasks) {
+                await this.dataSource.transaction(async () => {
+                    if (task.action == SyncAction.DELETE) {
+                        await this.taskRepo.delete({
+                            idTask: task.idEntity,
+                        });
+
+                        await this.syncRepo.save({
+                            user,
+                            idEntity: task.idEntity,
+                            entity_table: EntityTable.TASK,
+                            action: SyncAction.DELETE,
+                        });
+                    }
+                    else if (task.task) {
+                        const item = task.task;
+
+                        if (item.idFolder) {
+                            const folder = await this.folderRepo.findOne({
+                                where: {
+                                    idFolder: item.idFolder,
+                                },
+                            });
+
+                            if (folder) {
+                                await this.taskRepo.save({
+                                    ...task.task,
+                                    user,
+                                    folder,
+                                    startAt: new Date(item.startAt).getTime(),
+                                    createdAt: new Date(item.createdAt),
+                                    updatedAt: new Date(item.updatedAt),
+                                });
+                            }
+                            else if (item.folder) {
+                                const newFolder = await this.folderRepo.save({
+                                    ...item.folder,
+                                    user,
+                                    createdAt: new Date(item.folder.createdAt),
+                                    updatedAt: new Date(item.folder.updatedAt),
+                                });
+
+                                await this.taskRepo.save({
+                                    ...task.task,
+                                    user,
+                                    folder: newFolder,
+                                    startAt: new Date(item.startAt).getTime(),
+                                    createdAt: new Date(item.createdAt),
+                                    updatedAt: new Date(item.updatedAt),
+                                });
+
+                                await this.syncRepo.save({
+                                    user,
+                                    idEntity: newFolder.idFolder,
+                                    entity_table: EntityTable.FOLDER,
+                                    action: SyncAction.INSERT,
+                                });
+
+                                await this.syncRepo.save({
+                                    user,
+                                    idEntity: task.idEntity,
+                                    entity_table: EntityTable.TASK,
+                                    action: SyncAction.INSERT,
+                                });
+                            }
+                        }
+                        else {
+                            await this.taskRepo.save({
+                                ...task.task,
+                                user,
+                                startAt: new Date(item.startAt).getTime(),
+                                createdAt: new Date(item.createdAt),
+                                updatedAt: new Date(item.updatedAt),
+                            });
+
+                            await this.syncRepo.save({
+                                user,
+                                idEntity: task.idEntity,
+                                entity_table: EntityTable.TASK,
+                                action: SyncAction.INSERT,
+                            });
+                        }
+                    }
+                });
+            }
+
+            return true;
+        }
+        catch (e) {
+            console.log("Error :", e);
+            throw new InternalServerErrorException("An error occurred!");
+        }
     }
 }

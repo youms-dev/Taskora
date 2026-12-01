@@ -18,41 +18,44 @@ export class Task {
         type: "text",
         nullable: true,
     })
-    title?: string;
+    title?: string | null;
 
     @Column({
         type: "text",
         nullable: true,
     })
-    content?: string;
+    content?: string | null;
 
     @Column({
         type: "json",
         nullable: true,
     })
-    icon?: string;
+    icon?: string | null;
 
     @Column({
+        type: "boolean",
         nullable: true,
     })
-    done?: boolean;
+    done?: boolean | null;
 
     @Column({
+        type: "boolean",
         nullable: true,
     })
-    archived?: boolean;
+    archived?: boolean | null;
 
     @Column({
-        name: "start_at",
         type: "bigint",
+        name: "start_at",
     })
     startAt: number;
 
     @Column({
+        type: "timestamp",
         name: "end_at",
         nullable: true,
     })
-    endAt?: Date;
+    endAt?: Date | null;
 
     @Column({
         type: "enum",
@@ -62,15 +65,17 @@ export class Task {
     type?: TaskType;
 
     @Column({
+        type: "int",
         name: "remind_before",
         nullable: true,
     })
-    remindBefore?: number;
+    remindBefore?: number | null;
 
     @Column({
+        type: "boolean",
         nullable: true,
     })
-    pinned?: boolean;
+    pinned?: boolean | null;
 
     @CreateDateColumn({
         name: "created_at",

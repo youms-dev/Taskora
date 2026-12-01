@@ -12,7 +12,9 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
 
         task.title = n > .2 ? faker.lorem.sentence({ min: 2, max: 10 }) : undefined;
         task.content = faker.lorem.sentences();
-        task.pinned = pinned < 3 ? true : undefined;
+        task.pinned = pinned < 3 ? true : false;
+        task.archived = false;
+        task.done = false;
         task.startAt = (new Date).getTime() + (60_000 * 60 * 2);
         task.type = TaskType.TASK;
 
