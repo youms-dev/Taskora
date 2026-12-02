@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/skeleton";
 import { TextAnimated } from "@/components/text-animated";
 import { COLORS } from "@/constants/colors";
 import { FOLDERS_CHANGED } from "@/constants/emitters";
+import { useAuth } from "@/hooks/auth-provider";
 import { useFolders } from "@/hooks/database/use-folders";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useTheme } from "@/hooks/use-theme";
@@ -181,6 +182,7 @@ export default function CreateFolderPager() {
     const { setToast } = useToast();
     const { createFolder, updateFolder } = useFolders();
     const { height: screenHeight } = useWindowDimensions();
+    const { auth } = useAuth();
 
     const selectMap = useMemo(() => {
         return (
@@ -300,11 +302,11 @@ export default function CreateFolderPager() {
     }, [loading, i18n.language, theme]);
 
     const handleGetTasks = useCallback(async () => {
-        if (loading) return;
+        if (loading || !auth) return;
 
         try {
             setLoading(true);
-            const data = await getTasks(fetchLimit, tasks.length, null, "task") as TaskType[];
+            const data = await getTasks(auth.user.id, fetchLimit, tasks.length, null, "task") as TaskType[];
 
             setTasks(prev => {
                 return [...prev, ...data.filter(t => !prev.find(task => task.idTask == t.idTask))];
@@ -316,11 +318,13 @@ export default function CreateFolderPager() {
             setToast(t("sqlite_error"), "error");
             console.log(e);
         }
-    }, [i18n.language, tasks.length, loading]);
+    }, [i18n.language, tasks.length, loading, auth]);
 
     const handleGetTasksCount = useCallback(async () => {
+        if (!auth) return;
+
         try {
-            const count = await getTasksCount(null) as number;
+            const count = await getTasksCount(auth.user.id, null) as number;
 
             setTasksCount(count);
         }
@@ -328,7 +332,7 @@ export default function CreateFolderPager() {
             setToast(t("sqlite_error"), "error");
             console.log(e);
         }
-    }, [i18n.language, tasks.length]);
+    }, [i18n.language, tasks.length, auth]);
 
     const onEdnReached = useCallback(async () => {
         if (loading || tasks.length >= tasksCount) return;
@@ -343,7 +347,7 @@ export default function CreateFolderPager() {
     }, []);
 
     const handleSubmit = useCallback(async () => {
-        if (loading) return;
+        if (loading || !auth) return;
         if (inputsValues.title.trim().length == 0) {
             inputRef.current?.focus();
             return;
@@ -355,10 +359,10 @@ export default function CreateFolderPager() {
             if (paramAction && paramAction == "edit") {
                 const folderFormatted = JSON.parse(paramFolder) as FolderType;
 
-                await updateFolder(folderFormatted.idFolder, inputsValues.title.trim().slice(0, titleLengthLimit));
+                await updateFolder(auth.user.id, folderFormatted.idFolder, inputsValues.title.trim().slice(0, titleLengthLimit));
             }
             else {
-                await createFolder(inputsValues.title.trim().slice(0, titleLengthLimit), inputsValues.tasks.map(t => t.idTask));
+                await createFolder(auth.user.id, inputsValues.title.trim().slice(0, titleLengthLimit), inputsValues.tasks.map(t => t.idTask));
             }
 
             setLoading(false);
@@ -384,7 +388,7 @@ export default function CreateFolderPager() {
             setToast(t("sqlite_error"), "error");
             console.log(e);
         }
-    }, [loading, inputsValues]);
+    }, [loading, inputsValues, auth]);
 
     return (
         <Container centerX>

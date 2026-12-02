@@ -1,5 +1,6 @@
 import { useDatabase } from "@/hooks/database/use-database";
 import { FolderType, SQLiteFolderType } from "@/types/database/folder";
+import { SyncAction, SyncTable } from '@/types/database/sync';
 import { TaskType } from "@/types/database/task";
 import { createId } from "@paralleldrive/cuid2";
 
@@ -51,23 +52,35 @@ export const useFolders = () => {
         }
     }
 
-    async function deleteFolder(id: FolderType["idFolder"], tasks: TaskType["idTask"][] = []): Promise<boolean | unknown> {
+    async function deleteFolder(id: FolderType["idFolder"], idUser: string): Promise<boolean | unknown> {
         if (!db) return;
         if (id.trim().length == 0) return false;
 
         try {
-            if (tasks.length > 0) {
-                const placeholders = tasks.map(() => "?").join(",");
+            await db.withTransactionAsync(async () => {
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ? AND id_user = ?", [id, idUser]);
 
-                await db.withTransactionAsync(async () => {
-                    await db.runAsync(`DELETE FROM task WHERE id_task IN (${placeholders}) AND type = ?`, [...tasks, "task"]);
+                await db.runAsync(`
+                    INSERT INTO sync_queue (
+                        id,
+                        id_user,
+                        id_entity, 
+                        entity_table, 
+                        action
+                    ) 
+                    VALUES (?, ?, ?, ?, ?)
+                    `,
+                    [
+                        createId(),
+                        idUser,
+                        id,
+                        SyncTable.FOLDER,
+                        SyncAction.DELETE,
+                    ]
+                );
 
-                    await db.runAsync("DELETE FROM folder WHERE id_folder = ?", [id]);
-                });
-            }
-            else {
                 await db.runAsync("DELETE FROM folder WHERE id_folder = ?", [id]);
-            }
+            });
 
             return true;
         }
@@ -86,10 +99,70 @@ export const useFolders = () => {
 
                 await db.runAsync("INSERT INTO folder (id_folder, id_user, title) VALUES (?, ?, ?)", [folderId, idUser, titleFormatted]);
 
+                await db.runAsync(`
+                    INSERT INTO sync_queue (
+                        id,
+                        id_user,
+                        id_entity, 
+                        entity_table, 
+                        action
+                    ) 
+                    VALUES (?, ?, ?, ?, ?)
+                    `,
+                    [
+                        createId(),
+                        idUser,
+                        folderId,
+                        SyncTable.FOLDER,
+                        SyncAction.INSERT,
+                    ]
+                );
+
                 if (tasks.length > 0) {
                     const placeholder = tasks.map(() => '?').join(",");
 
-                    await db.runAsync(`UPDATE task SET id_folder = ? WHERE id_task IN (${placeholder})`, [folderId, ...tasks]);
+                    await db.runAsync(`
+                        UPDATE task 
+                        SET id_folder = ? 
+                        WHERE id_task IN (${placeholder})
+                        `,
+                        [
+                            folderId,
+                            ...tasks,
+                        ]
+                    );
+
+                    await db.runAsync(`
+                            DELETE FROM sync_queue 
+                            WHERE id_entity IN (${placeholder})
+                            AND id_user = ?
+                        `,
+                        [
+                            ...tasks,
+                            idUser,
+                        ]
+                    );
+
+                    for (const task of tasks) {
+                        await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                            [
+                                createId(),
+                                idUser,
+                                task,
+                                SyncTable.TASK,
+                                SyncAction.INSERT,
+                            ]
+                        );
+                    }
                 }
             });
 
@@ -100,12 +173,46 @@ export const useFolders = () => {
         }
     }
 
-    async function deleteFolders(folders: FolderType["idFolder"][]): Promise<boolean | unknown> {
+    async function deleteFolders(idUser: string, folders: FolderType["idFolder"][]): Promise<boolean | unknown> {
         if (!db || folders.length == 0) return;
         const placeholders = folders.map(() => "?").join(",");
 
         try {
-            await db.runAsync(`DELETE FROM folder WHERE id_folder IN (${placeholders})`, [...folders]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`
+                        DELETE FROM sync_queue 
+                        WHERE id_entity IN (${placeholders}) 
+                        AND id_user = ?
+                    `,
+                    [
+                        ...folders,
+                        idUser,
+                    ]
+                );
+
+                for (const folder of folders) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            folder,
+                            SyncTable.FOLDER,
+                            SyncAction.DELETE,
+                        ]
+                    );
+                }
+
+                await db.runAsync(`DELETE FROM folder WHERE id_folder IN (${placeholders})`, [...folders]);
+            });
 
             return true;
         }
@@ -114,12 +221,35 @@ export const useFolders = () => {
         }
     }
 
-    async function updateFolder(id: FolderType["idFolder"], title: string): Promise<boolean | unknown> {
+    async function updateFolder(idUser: string, id: FolderType["idFolder"], title: string): Promise<boolean | unknown> {
         if (!db) return;
         const titleFormatted = (title.trim().charAt(0).toUpperCase() + title.trim().slice(1)).trim();
 
         try {
-            await db.runAsync("UPDATE folder SET title = ? WHERE id_folder = ?", [titleFormatted, id]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync("UPDATE folder SET title = ? WHERE id_folder = ?", [titleFormatted, id]);
+
+                await db.runAsync("DELETE FROM sync_queue WHERE id_entity = ? AND id_user = ?", [id, idUser]);
+
+                await db.runAsync(`
+                    INSERT INTO sync_queue (
+                        id,
+                        id_user,
+                        id_entity, 
+                        entity_table, 
+                        action
+                    ) 
+                    VALUES (?, ?, ?, ?, ?)
+                    `,
+                    [
+                        createId(),
+                        idUser,
+                        id,
+                        SyncTable.FOLDER,
+                        SyncAction.INSERT,
+                    ]
+                );
+            });
 
             return true;
         }

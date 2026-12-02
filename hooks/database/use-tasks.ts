@@ -9,6 +9,8 @@ export const useTasks = () => {
     async function getTasks(idUser: string, limit: number = 10, offset: number = 0, archived: boolean | null = null, type: TaskType["type"] = "task"): Promise<TaskType[] | unknown> {
         if (!db) return;
 
+        console.log("Data :", await db.getAllAsync("SELECT * FROM sync_queue ORDER By created_at ASC"));
+
         try {
             let result: SQLiteTaskType[] = [];
 
@@ -83,7 +85,7 @@ export const useTasks = () => {
         }
     }
 
-    async function getTasksCount(idUser: string, archived: boolean): Promise<number | unknown> {
+    async function getTasksCount(idUser: string, archived: boolean | null): Promise<number | unknown> {
         if (!db) return;
 
         try {

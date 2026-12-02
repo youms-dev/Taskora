@@ -475,7 +475,7 @@ export const useTasksData = (user: UserType | null) => {
     }, [tasksSelected, i18n.language, setToast, handleGetTasks]);
 
     const handleDeleteFolder = useCallback(async (init: boolean = true, entry: FolderType) => {
-        if (loadingRef.current && init) return;
+        if ((loadingRef.current && init) || !user) return;
 
         if (init) {
             setLoading(true);
@@ -517,7 +517,7 @@ export const useTasksData = (user: UserType | null) => {
         }
 
         try {
-            await deleteFolder(entry.idFolder);
+            await deleteFolder(entry.idFolder, user.idUser);
         }
         catch (e) {
             loadingRef.current = false;
@@ -530,7 +530,48 @@ export const useTasksData = (user: UserType | null) => {
             loadingRef.current = false;
             foldersTmp.current = [];
         }
-    }, [folders, i18n.language, setDismiss, setToast, selectMap]);
+    }, [folders, i18n.language, setDismiss, setToast, selectMap, user, handleGetTasks]);
+
+    const handleDeleteFolderUnsafe = useCallback(async (entry: FolderType) => {
+        if (loadingRef.current || !user) return;
+
+        foldersTmp.current = [...folders];
+        setFolders(prev => [...prev.filter(f => f.idFolder != entry.idFolder)]);
+        setFoldersCount(prev => prev - 1);
+
+        setTasks(prev => [
+            ...prev.map(t => {
+                let data = t;
+
+                if (t.idFolder && t.idFolder == entry.idFolder) {
+                    data = {
+                        ...t,
+                        idFolder: null,
+                    }
+                }
+
+                return data;
+            }),
+        ]);
+
+        try {
+            setLoading(true);
+            loadingRef.current = true;
+
+            await deleteFolder(entry.idFolder, user.idUser);
+        }
+        catch (e) {
+            foldersTmp.current.length > 0 && setFolders([...foldersTmp.current]);
+            handleGetTasks(true);
+            setFoldersCount(prev => prev + 1);
+            setToast(t("sqlite_error"), "error");
+        }
+        finally {
+            setLoading(false);
+            loadingRef.current = false;
+            foldersTmp.current = [];
+        }
+    }, [folders, i18n.language, setDismiss, setToast, selectMap, user, handleGetTasks]);
 
     useEffect(() => {
         tasksRef.current = [...tasks];
@@ -582,6 +623,7 @@ export const useTasksData = (user: UserType | null) => {
         loadingRef,
         tasksRef,
         handleDeleteTasksUnsafe,
+        handleDeleteFolderUnsafe,
     });
 };
 

@@ -88,7 +88,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
         // Upsert
 
         else if (entry.task) {
-            const plannedDate = new Date(entry.task.startAt).getTime() - ((entry.task.remindBefore ?? 0) * 60 * 1000);
+            const plannedDate = new Date(Number(entry.task.startAt)).getTime() - ((entry.task.remindBefore ?? 0) * 60 * 1000);
 
             await db.withTransactionAsync(async () => {
                 if (entry.task?.folder) {

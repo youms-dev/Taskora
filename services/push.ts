@@ -12,7 +12,8 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                 SELECT * 
                 FROM sync_queue 
                 WHERE id_user = ?
-                `,
+                ORDER BY created_at ASC
+            `,
             [
                 auth.user.id,
             ]
@@ -150,7 +151,8 @@ export async function pushFolders(db: SQLiteDatabase, auth: AuthType): Promise<"
                 SELECT * 
                 FROM sync_queue 
                 WHERE id_user = ?
-                `,
+                ORDER BY created_at ASC
+            `,
             [
                 auth.user.id,
             ]

@@ -17,6 +17,7 @@ import { PressableAnimated } from "../pressable-animated";
 import { TextAnimated } from "../text-animated";
 import { PositionType } from "./tasks-header";
 import { TaskList } from "./tasks-list";
+import { useSettingsData } from "@/hooks/settings/use-settings-data";
 
 export const DEFAULT_FOLDER: FolderType = {
     idFolder: "all_folder",
@@ -35,7 +36,7 @@ interface Props {
 }
 
 export const TasksPager = memo(({ context, foldersModalActive, position: selectPosition }: Props) => {
-    const { loading, folders, currentFolder, handleMoveTasks, folderSelected, setFolderSelected, handleDeleteFolder, setTasksSelected } = context;
+    const { loading, folders, currentFolder, handleMoveTasks, folderSelected, setFolderSelected, handleDeleteFolder, setTasksSelected, handleDeleteFolderUnsafe } = context;
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const loadingShared = useSharedValue<boolean>(loading);
     const pager = useRef<FlatList>(null);
@@ -45,6 +46,7 @@ export const TasksPager = memo(({ context, foldersModalActive, position: selectP
     const foldersGap = 15;
     const { t, i18n } = useTranslation();
     const router = useRouter();
+    const {setting} = useSettingsData();
 
     const displayedFolders = useMemo(() => [
         DEFAULT_FOLDER,
@@ -306,7 +308,14 @@ export const TasksPager = memo(({ context, foldersModalActive, position: selectP
                             onPress={() => {
                                 if (folderSelected) {
                                     handleCloseContextMenu();
-                                    handleDeleteFolder(true, folderSelected);
+                                    if(!setting) return;
+
+                                    if(setting.confirmBeforeDelete) {
+                                        handleDeleteFolder(true, folderSelected);
+                                    }
+                                    else {
+                                        handleDeleteFolderUnsafe(folderSelected);
+                                    }
                                 }
                             }}
                             className="w-full flex flex-row items-center gap-5"

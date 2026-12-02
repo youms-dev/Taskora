@@ -153,8 +153,8 @@ export const SQL_HEADER = `
     PRAGMA busy_timeout = 5000;
 `;
 
+// ${drop}
 export const INIT_DATABASE = `
-${drop}
     
     ${SQL_HEADER}
 

@@ -59,7 +59,7 @@ export default function FolderList() {
     const selectLimit = 50;
     const foldersTmp = useRef<FolderType[]>([]);
     const deleteLoading = useRef<boolean>(false);
-    const { user } = useAuth();
+    const { user, auth } = useAuth();
     const { setting } = useSettingsData();
 
     const selectMap = useMemo(() => new Map(
@@ -452,7 +452,16 @@ export default function FolderList() {
     }, [selected, folders]);
 
     const handleDeleteFolders = useCallback(async (init: boolean = true, entry: FolderType[] = []) => {
-        if ((deleteLoading.current && init) || (selectMap.size == 0 && !folderSelected)) return;
+        if (
+            (
+                (deleteLoading.current && init)
+                ||
+                (selectMap.size == 0 && !folderSelected)
+            )
+            ||
+            !auth
+        ) return;
+
         if (init) {
             setLoading(true);
             deleteLoading.current = true;
@@ -492,7 +501,7 @@ export default function FolderList() {
         }
 
         try {
-            await deleteFolders(entry.map(f => f.idFolder));
+            await deleteFolders(auth.user.id, entry.map(f => f.idFolder));
             emitter.emit(FOLDERS_CHANGED);
             setLoading(false);
             deleteLoading.current = false;
@@ -507,10 +516,10 @@ export default function FolderList() {
             deleteLoading.current = false;
             console.log(e);
         }
-    }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected]);
+    }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected, auth]);
 
     const handleDeleteFoldersUnsafe = useCallback(async () => {
-        if (deleteLoading.current) return;
+        if (deleteLoading.current || !auth) return;
 
         const data = (folderSelected ?
             [folderSelected]
@@ -533,7 +542,7 @@ export default function FolderList() {
             setLoading(true);
             deleteLoading.current = true;
 
-            await deleteFolders(data.map(f => f.idFolder));
+            await deleteFolders(auth.user.id, data.map(f => f.idFolder));
 
             emitter.emit(FOLDERS_CHANGED);
             deleteLoading.current = false;
@@ -551,7 +560,7 @@ export default function FolderList() {
             setLoading(false);
             deleteLoading.current = false;
         }
-    }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected]);
+    }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected, auth]);
 
     const tapGesture = useMemo(() => {
         return (
