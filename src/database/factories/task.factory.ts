@@ -15,7 +15,7 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
         task.pinned = pinned < 3 ? true : false;
         task.archived = false;
         task.done = false;
-        task.startAt = (new Date).getTime() + (60_000 * 60 * 2);
+        task.startAt = (new Date).getTime() + (1000 * 60 * 20);
         task.type = TaskType.TASK;
 
         pinned < 3 && pinned++;
@@ -25,8 +25,8 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
 
         task.title = faker.lorem.sentence({ min: 2, max: 10 });
         task.content = n > .2 ? faker.lorem.sentences() : undefined;
-        task.startAt = (new Date).getTime() + (60_000 * 60 * 2);
-        task.endAt = new Date(task.startAt + (60_000 * 60 * 1));
+        task.startAt = (new Date).getTime() + (1000 * 60 * 20);
+        task.endAt = new Date(task.startAt + (1000 * 60 * 60 * 2));
         task.remindBefore = 30;
         task.type = TaskType.EVENT;
     }
