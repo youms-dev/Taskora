@@ -19,12 +19,6 @@ export type TaskType = {
     updatedAt: Date;
 }
 
-export type TaskTypeSync = {
-    cursor: number;
-} & Omit<TaskType, "notificationId"> & {
-    folder: FolderType | null;
-};
-
 export type SQLiteTaskType = {
     id_task: string;
     id_folder?: string | null;

@@ -132,11 +132,11 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         result = pushResult;
     }
 
-    const pullResult = await pullData(auth, db);
+    // const pullResult = await pullData(auth, db);
 
-    if (pullResult == "error") {
-        result = pullResult;
-    }
+    // if (pullResult == "error") {
+    //     result = pullResult;
+    // }
 
     console.log("\n\n\n\n");
     console.log("All done.");
@@ -204,73 +204,73 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
 
         // //  Folders 
 
-        // let foldersLength = 0;
-        // let pullFolders = true;
-        // const pullFoldersLimit = 10;
+        let foldersLength = 0;
+        let pullFolders = true;
+        const pullFoldersLimit = 10;
 
-        // try {
-        //     while (pullFolders) {
-        //         const { data: folders } = await api.post<(SyncQueueType & {
-        //             idUser: string;
-        //             cursor: number;
-        //             folder: FolderType | null,
-        //         })[]>(`/folder/pull?skip=${foldersLength}&take=${pullFoldersLimit}`, {
-        //             cursor: session?.sync_cursor ?? 0,
-        //         });
+        try {
+            while (pullFolders) {
+                const { data: folders } = await api.post<(SyncQueueType & {
+                    idUser: string;
+                    cursor: number;
+                    folder: FolderType | null,
+                })[]>(`/folder/pull?skip=${foldersLength}&take=${pullFoldersLimit}`, {
+                    cursor: session?.sync_cursor ?? 0,
+                });
 
-        //         if (folders.length == 0) {
-        //             pullFolders = false;
-        //         }
-        //         else {
-        //             for (const folder of folders) {
-        //                 await pullFolder(db, folder, idDevice);
-        //             }
+                if (folders.length == 0) {
+                    pullFolders = false;
+                }
+                else {
+                    for (const folder of folders) {
+                        await pullFolder(db, folder, idDevice);
+                    }
 
-        //             foldersLength += folders.length;
-        //         }
-        //     }
-        // }
-        // catch (e) {
-        //     pullFolders = false;
-        //     errorOccurred = true;
-        // }
+                    foldersLength += folders.length;
+                }
+            }
+        }
+        catch (e) {
+            pullFolders = false;
+            errorOccurred = true;
+        }
 
-        // foldersLength > 0 && emitter.emit(FOLDERS_CHANGED);
+        foldersLength > 0 && emitter.emit(FOLDERS_CHANGED);
 
-        // //  Tasks 
+        //  Tasks 
 
-        // let tasksLength = 0;
-        // let pullTasks = true;
-        // const pullTasksLimit = 10;
+        let tasksLength = 0;
+        let pullTasks = true;
+        const pullTasksLimit = 10;
 
-        // try {
-        //     while (pullTasks) {
-        //         const { data: tasks } = await api.post<(SyncQueueType & {
-        //             idUser: string;
-        //             cursor: number;
-        //             task: (TaskType & {
-        //                 folder: FolderType;
-        //             }) | null,
-        //         })[]>(`/task/pull?skip=${tasksLength}&take=${pullTasksLimit}`, {
-        //             cursor: session?.sync_cursor ?? 0,
-        //         });
+        try {
+            while (pullTasks) {
+                const { data: tasks } = await api.post<(SyncQueueType & {
+                    idUser: string;
+                    cursor: number;
+                    task: (TaskType & {
+                        folder: FolderType;
+                    }) | null,
+                })[]>(`/task/pull?skip=${tasksLength}&take=${pullTasksLimit}`, {
+                    cursor: session?.sync_cursor ?? 0,
+                });
 
-        //         if (tasks.length == 0) {
-        //             pullTasks = false;
-        //         }
-        //         else {
-        //             for (const task of tasks) {
-        //                 await pullTask(db, task, idDevice);
-        //             }
+                if (tasks.length == 0) {
+                    pullTasks = false;
+                }
+                else {
+                    for (const task of tasks) {
+                        await pullTask(db, task, idDevice);
+                    }
 
-        //             tasksLength += tasks.length;
-        //         }
-        //     }
-        // }
-        // catch (e) {
-        //     pullTasks = false;
-        //     errorOccurred = true;
-        // }
+                    tasksLength += tasks.length;
+                }
+            }
+        }
+        catch (e) {
+            pullTasks = false;
+            errorOccurred = true;
+        }
 
         // Cursor
 
@@ -292,14 +292,12 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             });
         }
 
-        // if (tasksLength > 0) {
-        //     emitter.emit(TASKS_CHANGED);
-        //     emitter.emit(EVENTS_CHANGED);
-        //     emitter.emit(FOLDERS_CHANGED);
-        // }
+        if (tasksLength > 0) {
+            emitter.emit(TASKS_CHANGED);
+            emitter.emit(EVENTS_CHANGED);
+            emitter.emit(FOLDERS_CHANGED);
+        }
 
-        // Re-arm notifications that are missing a scheduled reminder (e.g. tasks
-        // pulled before a fix, or whose reminder was dropped by an earlier pull).
         await rescheduleTaskNotifications(db, auth.user.id);
 
         if (errorOccurred) {

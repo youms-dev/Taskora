@@ -27,3 +27,5 @@ export const UNLOCK = "unlock";
 export const REFRESH_SETTING = "refresh-setting";
 
 export const REFRESH_SESSIONS = "refresh-sessions";
+
+export const PULL_DATA = "pull-data";

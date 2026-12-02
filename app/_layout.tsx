@@ -1,7 +1,7 @@
 import { SplashScreen as SplashScreenComponent } from "@/components/spash-screen";
 import { DATABASE_NAME, INIT_DATABASE } from "@/config/sql";
 import { ATTEMPTS_STORAGE, LANGUAGE_STORAGE } from "@/constants/async-storage";
-import { LOGOUT, REFRESH_AUTH, REFRESH_SETTING } from "@/constants/emitters";
+import { LOGOUT, PULL_DATA, REFRESH_AUTH, REFRESH_SETTING } from "@/constants/emitters";
 import { AUTH_STORE, DEVICE_STORE, LOCAL_AUTH_ATTEMPTS_STORE, LOCAL_AUTH_STORE } from "@/constants/secure-store";
 import { AuthProvider } from "@/hooks/auth-provider";
 import { DatabaseProvider } from "@/hooks/database/use-database";
@@ -30,6 +30,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../config/task-manager";
 import "../lib/i18n";
 import "./global.css";
+import { pullData } from "../config/task-manager";
 
 SplashScreen.setOptions({
     fade: true,
@@ -157,15 +158,29 @@ export default function Layout() {
     }, []);
 
     useEffect(() => {
-        const { remove } = AppState.addEventListener("change", async (state) => {
-            if (state == "background") {
-                console.log("We're in background");
-                await BackgroundTask.triggerTaskWorkerForTestingAsync();
-            }
-        });
+        const onPull = async () => {
+            if (!auth || !db) return;
 
-        return () => remove();
-    }, []);
+            // await pullData(auth, db, true);
+        }
+
+        emitter.addListener(PULL_DATA, onPull);
+
+        return () => {
+            emitter.removeListener(PULL_DATA, onPull);
+        }
+    }, [auth, db]);
+
+    // useEffect(() => {
+    //     const { remove } = AppState.addEventListener("change", async (state) => {
+    //         if (state == "background") {
+    //             console.log("We're in background");
+    //             await BackgroundTask.triggerTaskWorkerForTestingAsync();
+    //         }
+    //     });
+
+    //     return () => remove();
+    // }, []);
 
     if (!db || loading) return (
         <SplashScreenComponent />

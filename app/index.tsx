@@ -7,7 +7,7 @@ import { Rotate } from '@/components/rotate';
 import { TextAnimated } from '@/components/text-animated';
 import { TextGradient } from '@/components/text-gradient';
 import { COLORS } from '@/constants/colors';
-import { REFRESH_AUTH } from '@/constants/emitters';
+import { PULL_DATA, REFRESH_AUTH } from '@/constants/emitters';
 import { EMAIL_FORMAT_ERROR, EMAIL_LENGTH_ERROR } from '@/constants/errors';
 import { APP_NAME } from '@/constants/names';
 import { AUTH_STORE, DEVICE_STORE } from '@/constants/secure-store';
@@ -84,6 +84,7 @@ export default function Login() {
     await SecureStore.setItemAsync(DEVICE_STORE, idDevice);
 
     emitter.emit(REFRESH_AUTH);
+    emitter.emit(PULL_DATA);
   }, []);
 
   const handleOAuthSignIn = useCallback(async (provider: AUTH_PROVIDER) => {
