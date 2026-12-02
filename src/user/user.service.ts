@@ -175,7 +175,7 @@ export class UserService {
 
     await this.sendCode(user);
 
-    await redis.decr(key);
+    attempts > 1 && await redis.decr(key);
 
     return true;
   }
@@ -243,7 +243,7 @@ export class UserService {
       }
     }
 
-    await redis.decr(key);
+    attempts > 1 && await redis.decr(key);
 
     return true;
   }

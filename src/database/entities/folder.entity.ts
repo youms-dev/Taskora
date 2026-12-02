@@ -1,10 +1,10 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, UpdateDateColumn } from "typeorm";
 import { Task } from "./task.entity";
 import { User } from "./user.entity";
 
 @Entity()
 export class Folder {
-    @PrimaryGeneratedColumn("uuid", {
+    @PrimaryColumn({
         name: "id_folder",
     })
     idFolder: string;

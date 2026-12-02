@@ -1,4 +1,5 @@
 import { Faker } from "@faker-js/faker";
+import { createId } from "@paralleldrive/cuid2";
 import { setSeederFactory } from "typeorm-extension";
 import { Task, TaskType } from "../entities/task.entity";
 
@@ -6,6 +7,8 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
     const task = new Task();
     const nb = Math.random();
     let pinned = 0;
+
+    task.idTask = createId();
 
     if (nb > .6) {
         const n = Math.random();

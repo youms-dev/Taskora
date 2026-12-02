@@ -354,7 +354,7 @@ export class AuthService {
         }
 
         if (!user.password) {
-            await redis.decr(key);
+            attempts > 1 && await redis.decr(key);
 
             return {
                 password: false,
@@ -369,7 +369,7 @@ export class AuthService {
 
         if (user.setting._2FA) {
             await this.sendCode(user.email);
-            await redis.decr(key);
+            attempts > 1 && await redis.decr(key);
 
             return {
                 _2FA: true,
@@ -411,7 +411,7 @@ export class AuthService {
         }
 
         if (user.password) {
-            await redis.decr(key);
+            attempts > 1 && await redis.decr(key);
 
             return {
                 password: true,
@@ -420,7 +420,7 @@ export class AuthService {
 
         if (user.setting._2FA) {
             await this.sendCode(user.email);
-            await redis.decr(key);
+            attempts > 1 && await redis.decr(key);
 
             return {
                 _2FA: true,
@@ -678,7 +678,7 @@ export class AuthService {
             throw new ForbiddenException();
         }
 
-        await redis.decr(key);
+        attempts > 1 && await redis.decr(key);
 
         await this.sendResetCode(user.email);
 
@@ -717,7 +717,7 @@ export class AuthService {
             throw new BadRequestException("Invalid code!");
         }
 
-        await redis.decr(key);
+        attempts > 1 && await redis.decr(key);
         await redis.set(`reset-password:${user.email}`, true);
 
         return true;

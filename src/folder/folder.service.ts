@@ -117,7 +117,8 @@ export class FolderService {
 
             return true;
         }
-        catch {
+        catch (e) {
+            console.log("Error :", e);
             throw new InternalServerErrorException("An error occurred!");
         }
     }

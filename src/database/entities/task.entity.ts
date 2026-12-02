@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { Folder } from './folder.entity';
 import { User } from './user.entity';
 
@@ -9,7 +9,7 @@ export enum TaskType {
 
 @Entity()
 export class Task {
-    @PrimaryGeneratedColumn("uuid", {
+    @PrimaryColumn({
         name: "id_task",
     })
     idTask: string;
