@@ -11,11 +11,6 @@ export const useTasks = () => {
     async function getTasks(idUser: string, limit: number = 10, offset: number = 0, archived: boolean | null = null, type: TaskType["type"] = "task"): Promise<TaskType[] | unknown> {
         if (!db) return;
 
-        // await db.runAsync("DELETE FROM task");
-        // await db.runAsync("DELETE FROM folder");
-        // await db.runAsync("DELETE FROM sync_queue");
-        // console.log("Data :", await db.getAllAsync("SELECT * FROM sync_queue ORDER By created_at ASC"));
-
         try {
             let result: SQLiteTaskType[] = [];
 

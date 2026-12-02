@@ -28,9 +28,9 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../config/task-manager";
+import { pullData } from "../config/task-manager";
 import "../lib/i18n";
 import "./global.css";
-import { pullData } from "../config/task-manager";
 
 SplashScreen.setOptions({
     fade: true,
@@ -159,9 +159,16 @@ export default function Layout() {
 
     useEffect(() => {
         const onPull = async () => {
-            if (!auth || !db) return;
+            const authData = await SecureStore.getItemAsync(AUTH_STORE);
+            let authFormatted: AuthType | null = null;
 
-            // await pullData(auth, db, true);
+            if (authData) {
+                authFormatted = JSON.parse(authData) as AuthType;
+            }
+
+            if (!db || !authFormatted) return;
+
+            await pullData(authFormatted, db, true);
         }
 
         emitter.addListener(PULL_DATA, onPull);
@@ -169,18 +176,18 @@ export default function Layout() {
         return () => {
             emitter.removeListener(PULL_DATA, onPull);
         }
-    }, [auth, db]);
+    }, [db]);
 
-    // useEffect(() => {
-    //     const { remove } = AppState.addEventListener("change", async (state) => {
-    //         if (state == "background") {
-    //             console.log("We're in background");
-    //             await BackgroundTask.triggerTaskWorkerForTestingAsync();
-    //         }
-    //     });
+    useEffect(() => {
+        const { remove } = AppState.addEventListener("change", async (state) => {
+            if (state == "background") {
+                console.log("We're in background");
+                await BackgroundTask.triggerTaskWorkerForTestingAsync();
+            }
+        });
 
-    //     return () => remove();
-    // }, []);
+        return () => remove();
+    }, []);
 
     if (!db || loading) return (
         <SplashScreenComponent />

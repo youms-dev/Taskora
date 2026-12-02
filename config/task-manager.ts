@@ -361,6 +361,16 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
         if (errorOccurred) {
             return "error";
         }
+
+        await db.runAsync(`
+            DELETE FROM sync_queue
+            WHERE id_user = ?
+            `,
+            [
+                auth.user.id,
+            ]
+        );
+
         return "success";
     }
     catch (e) {
