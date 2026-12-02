@@ -297,5 +297,10 @@
     "onboarding_step_2_section_2_item_1": "Plan your days, your way.",
     "onboarding_step_2_section_2_item_2": "Organize your tasks and events effortlessly. Keep track of your schedule, manage important dates, and stay on top of everything that matters.",
     "onboarding_step_3_section_2_item_1": "Stay secure, stay confident.",
-    "onboarding_step_3_section_2_item_2": "Keep your account protected with an extra layer of security. Set up a PIN and manage your security preferences for greater peace of mind."
+    "onboarding_step_3_section_2_item_2": "Keep your account protected with an extra layer of security. Set up a PIN and manage your security preferences for greater peace of mind.",
+    "use_updates_item_1": "The download is in progress.\nYou can continue using the app without any interruption.\nThe changes will take effect the next time you launch the app.",
+    "use_updates_item_2": "The new version of {{name}} is ready.\nWould you like to install it now?",
+    "use_updates_item_3": "{{name}} is up to date",
+    "use_updates_item_4": "Later",
+    "use_updates_item_5": "Install"
 }

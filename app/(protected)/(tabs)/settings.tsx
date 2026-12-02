@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/auth-provider";
 import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
+import { useUpdates } from "@/hooks/use-updates";
 import { NotificationSoundType } from "@/types/database/setting";
 import { FontAwesome, MaterialIcons } from "@expo/vector-icons";
 import Entypo from "@expo/vector-icons/Entypo";
@@ -27,7 +28,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedProps, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -44,6 +45,7 @@ export default function Settings() {
     const { setting, setSetting, changeLanguage, language } = useSettingsData();
     const { localAuth } = useLocalAuth();
     const { user } = useAuth();
+    const { status: updatesStatus, loading: updatesLoading, checkUpdates } = useUpdates();
 
     const sound = useMemo(() => {
         if (!setting || !setting.notificationSound) return null;
@@ -748,6 +750,9 @@ export default function Settings() {
                         </View>
 
                         <View className="w-full flex items-center gap-8 dark:bg-white/10 bg-white/80 p-5 rounded-2xl">
+
+                            {/* Policy */}
+
                             <Pressable
                                 className="flex self-start flex-row items-center gap-5"
                             >
@@ -766,22 +771,39 @@ export default function Settings() {
                                 </View>
                             </Pressable>
 
+                            {/* Updates */}
+
                             <Pressable
-                                className="flex self-start flex-row gap-5"
+                                onPress={() => checkUpdates("user")}
+                                className={clsx(
+                                    "flex self-start flex-row gap-5",
+                                    updatesLoading && "opacity-50",
+                                )}
                             >
-                                <View>
-                                    <FontAwesome5
-                                        name="sync"
-                                        size={22}
-                                        color={theme == "dark" ? "rgba(255, 255, 255, .3)" : "rgba(0, 0, 0, .3)"}
-                                    />
+                                <View className="max-w-[85%] flex flex-row items-center gap-5">
+                                    <View>
+                                        <FontAwesome5
+                                            name="sync"
+                                            size={22}
+                                            color={theme == "dark" ? "rgba(255, 255, 255, .3)" : "rgba(0, 0, 0, .3)"}
+                                        />
+                                    </View>
+
+                                    <View className="max-w-[85%]">
+                                        <TextAnimated className="text-lg">
+                                            {t("settings_check_updates")}
+                                        </TextAnimated>
+                                    </View>
                                 </View>
 
-                                <View className="max-w-[85%]">
-                                    <TextAnimated className="text-lg">
-                                        {t("settings_check_updates")}
-                                    </TextAnimated>
-                                </View>
+                                {
+                                    updatesLoading && (
+                                        <ActivityIndicator
+                                            size={20}
+                                            color={COLORS.emerald[500]}
+                                        />
+                                    )
+                                }
                             </Pressable>
                         </View>
                     </View>

@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/auth-provider";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { SettingsProvider } from "@/hooks/settings/use-settings-data";
+import { UpdatesProvider } from "@/hooks/use-updates";
 import { emitter } from "@/lib/event-emitter";
 import * as BackgroundTask from "expo-background-task";
 import * as Notification from "expo-notifications";
@@ -241,36 +242,38 @@ export default function ProtectedLayout() {
     }, [localAuth, pathname]);
 
     return (
-        <SettingsProvider>
-            <Stack screenOptions={{
-                headerShown: false,
-            }}>
-                <Stack.Screen name="(tabs)" />
+        <UpdatesProvider>
+            <SettingsProvider>
+                <Stack screenOptions={{
+                    headerShown: false,
+                }}>
+                    <Stack.Screen name="(tabs)" />
 
-                <Stack.Screen name="(folders)" />
+                    <Stack.Screen name="(folders)" />
 
-                <Stack.Screen name="(task)" />
+                    <Stack.Screen name="(task)" />
 
-                <Stack.Screen name="(user)" />
+                    <Stack.Screen name="(user)" />
 
-                <Stack.Screen
-                    name="sounds"
-                    options={{
-                        animation: "fade_from_bottom",
-                    }}
-                />
+                    <Stack.Screen
+                        name="sounds"
+                        options={{
+                            animation: "fade_from_bottom",
+                        }}
+                    />
 
-                <Stack.Screen name="sync-data" />
+                    <Stack.Screen name="sync-data" />
 
-                <Stack.Screen name="(local-auth)" />
+                    <Stack.Screen name="(local-auth)" />
 
-                <Stack.Screen
-                    name="lock-screen"
-                    options={{
-                        animation: "fade",
-                    }}
-                />
-            </Stack>
-        </SettingsProvider>
+                    <Stack.Screen
+                        name="lock-screen"
+                        options={{
+                            animation: "fade",
+                        }}
+                    />
+                </Stack>
+            </SettingsProvider>
+        </UpdatesProvider>
     );
 }

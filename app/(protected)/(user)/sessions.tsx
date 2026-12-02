@@ -1,4 +1,4 @@
-import { ConfirmBox } from "@/components/confirm-box";
+import { Box } from "@/components/box";
 import { Container } from "@/components/container";
 import { PressableAnimated } from "@/components/pressable-animated";
 import { MultiSessionAnimation } from "@/components/sessions/multi-session-animation";
@@ -511,7 +511,7 @@ export default function SessionsPage() {
 
             {/* Confirmation box */}
 
-            <ConfirmBox
+            <Box
                 active={selected != null}
                 message={t("sessions_list_confirm_box_desc")}
                 backdropBackground="rgba(0, 0, 0, .2)"

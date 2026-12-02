@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
-import { ConfirmBox } from "@/components/confirm-box";
+import { Box } from "@/components/box";
 import { Container } from "@/components/container";
 import { Input } from "@/components/input";
 import { Modal } from "@/components/modal";
@@ -44,7 +44,7 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutDown, F
 export default function Profile() {
     const { t, i18n } = useTranslation();
     const { theme } = useTheme();
-    const [confirmBoxActive, setConfirmBoxActive] = useState<boolean>(false);
+    const [BoxActive, setBoxActive] = useState<boolean>(false);
     const [modalActive, setModalActive] = useState<boolean>(false);
     const router = useRouter();
     const { setToast } = useToast();
@@ -723,7 +723,7 @@ export default function Profile() {
                             editName && "opacity-50 pointer-events-none",
                         )}>
                             <PressableAnimated
-                                onPress={() => setConfirmBoxActive(true)}
+                                onPress={() => setBoxActive(true)}
                                 className="flex flex-row items-center self-start shrink gap-8"
                             >
                                 <FontAwesome5
@@ -741,11 +741,11 @@ export default function Profile() {
                 </ScrollView>
             </KeyboardAwareScrollView>
 
-            <ConfirmBox
+            <Box
                 message={t("profile_logout_question")}
-                active={confirmBoxActive}
+                active={BoxActive}
                 submitLabel={t("profile_logout_confirmed")}
-                onCancel={() => setConfirmBoxActive(false)}
+                onCancel={() => setBoxActive(false)}
                 onSubmit={handleSignOut}
             />
 

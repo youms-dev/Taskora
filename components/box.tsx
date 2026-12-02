@@ -5,6 +5,7 @@ import { BackHandler, LayoutChangeEvent, Pressable, Text, useWindowDimensions, V
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { PressableAnimated } from "./pressable-animated";
 import { TextAnimated } from "./text-animated";
+import clsx from "clsx";
 
 interface Props {
     active: boolean;
@@ -14,12 +15,38 @@ interface Props {
     message: string;
     cancelLabel?: string;
     submitLabel?: string;
+    type?: "alert" | "confirm";
+    closable?: boolean;
 }
 
 const OPEN_DURATION = 500;
 const CLOSE_DURATION = 500;
 
-export const ConfirmBox = memo(({ active: isActive, onCancel, onSubmit, backdropBackground, message, cancelLabel, submitLabel }: Props) => {
+/**
+ * @param active
+ * 
+ * @param onCancel
+ * 
+ * @param onSubmit
+ * 
+ * @param backdropBackground
+ * 
+ * @param message
+ * 
+ * @param cancelLabel
+ * 
+ * @param submitLabel
+ * 
+ * @param type
+ * @default "confirm"
+ * 
+ * @param closable
+ * @default true
+ * 
+ * @returns Box component
+ */
+
+export const Box = memo(({ active: isActive, onCancel, onSubmit, backdropBackground, message, cancelLabel, submitLabel, type = "confirm", closable = true }: Props) => {
     const { t } = useTranslation();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const boxHeight = useSharedValue(0);
@@ -109,13 +136,15 @@ export const ConfirmBox = memo(({ active: isActive, onCancel, onSubmit, backdrop
         const subscription = BackHandler.addEventListener(
             "hardwareBackPress",
             () => {
-                onCancel();
+                if (closable) {
+                    onCancel();
+                }
                 return true;
             },
         );
 
         return () => subscription.remove();
-    }, [isActive, onCancel]);
+    }, [isActive, onCancel, closable]);
 
     return (
         <Animated.View
@@ -142,7 +171,7 @@ export const ConfirmBox = memo(({ active: isActive, onCancel, onSubmit, backdrop
             />
 
             <Pressable
-                onPress={onCancel}
+                onPress={() => closable && onCancel()}
                 className="absolute size-full"
             />
 
@@ -179,24 +208,37 @@ export const ConfirmBox = memo(({ active: isActive, onCancel, onSubmit, backdrop
                     {/* Buttons */}
 
                     <View className="w-full flex flex-row justify-center items-center gap-3">
-                        <PressableAnimated
-                            scale={0.95}
-                            onPress={onCancel}
-                            className="w-[45%] h-[45px] flex flex-row justify-center items-center rounded-2xl bg-emerald-500"
-                        >
-                            <Text className="text-black font-bold tracking-wider text-xl">
-                                {cancelLabel ?? t("confirm_box_cancel")}
-                            </Text>
-                        </PressableAnimated>
+                        {
+                            type == "confirm" && (
+                                <PressableAnimated
+                                    scale={0.95}
+                                    onPress={onCancel}
+                                    className="w-[45%] h-[45px] flex flex-row justify-center items-center rounded-2xl bg-emerald-500"
+                                >
+                                    <Text className="text-black font-bold tracking-wider text-xl">
+                                        {cancelLabel ?? t("confirm_box_cancel")}
+                                    </Text>
+                                </PressableAnimated>
+                            )
+                        }
 
                         <PressableAnimated
                             scale={0.95}
                             onPress={onSubmit}
-                            className="w-[45%] h-[45px] flex flex-row justify-center items-center rounded-2xl bg-red-500"
+                            className="w-[45%] h-[45px] rounded-2xl dark:bg-black bg-white"
                         >
-                            <Text className="text-white font-extrabold tracking-wider text-xl">
-                                {submitLabel ?? t("confirm_box_submit")}
-                            </Text>
+                            <View className={clsx(
+                                "size-full flex flex-row justify-center items-center rounded-2xl",
+                                type == "confirm" ? "bg-red-500" : "dark:bg-black bg-black/80",
+                            )}>
+                                <Text className="text-white font-extrabold tracking-wider text-xl">
+                                    {type == "confirm" ?
+                                        submitLabel ?? t("confirm_box_submit")
+                                        :
+                                        "OK"
+                                    }
+                                </Text>
+                            </View>
                         </PressableAnimated>
                     </View>
                 </View>

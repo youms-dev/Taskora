@@ -178,16 +178,16 @@ export default function Layout() {
         }
     }, [db]);
 
-    useEffect(() => {
-        const { remove } = AppState.addEventListener("change", async (state) => {
-            if (state == "background") {
-                console.log("We're in background");
-                await BackgroundTask.triggerTaskWorkerForTestingAsync();
-            }
-        });
+    // useEffect(() => {
+    //     const { remove } = AppState.addEventListener("change", async (state) => {
+    //         if (state == "background") {
+    //             console.log("We're in background");
+    //             await BackgroundTask.triggerTaskWorkerForTestingAsync();
+    //         }
+    //     });
 
-        return () => remove();
-    }, []);
+    //     return () => remove();
+    // }, []);
 
     if (!db || loading) return (
         <SplashScreenComponent />

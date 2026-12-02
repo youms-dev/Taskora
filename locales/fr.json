@@ -297,5 +297,10 @@
     "onboarding_step_2_section_2_item_1": "Organisez vos journées à votre façon.",
     "onboarding_step_2_section_2_item_2": "Managez facilement vos tâches et vos événements. Gardez une vue d'ensemble sur votre emploi du temps, gérez vos dates importantes et ne perdez jamais de vue ce qui compte.",
     "onboarding_step_3_section_2_item_1": "Restez en sécurité, en toute confiance.",
-    "onboarding_step_3_section_2_item_2": "Protégez votre compte grâce à une couche de sécurité supplémentaire. Configurez un code PIN et gérez vos préférences de sécurité pour profiter d'une plus grande tranquillité d'esprit."
+    "onboarding_step_3_section_2_item_2": "Protégez votre compte grâce à une couche de sécurité supplémentaire. Configurez un code PIN et gérez vos préférences de sécurité pour profiter d'une plus grande tranquillité d'esprit.",
+    "use_updates_item_1": "Le téléchargement est en cours.\nVous pouvez continuer votre navigation sans encombres.\nLes modifications s'appliqueront au prochain démarrage de l'application.",
+    "use_updates_item_2": "La nouvelle version de {{name}} est prête.\nVoulez vous l'installer maintenant ?",
+    "use_updates_item_3": "{{name}} est à jour",
+    "use_updates_item_4": "Plus tard",
+    "use_updates_item_5": "Installer"
 }
