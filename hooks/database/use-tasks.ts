@@ -1,6 +1,8 @@
 import { useDatabase } from "@/hooks/database/use-database";
 import { FolderType } from "@/types/database/folder";
+import { SyncAction, SyncTable } from "@/types/database/sync";
 import { SQLiteTaskType, TaskType } from "@/types/database/task";
+import { createId } from "@paralleldrive/cuid2";
 import { endOfDay, startOfDay } from "date-fns";
 
 export const useTasks = () => {
@@ -9,6 +11,9 @@ export const useTasks = () => {
     async function getTasks(idUser: string, limit: number = 10, offset: number = 0, archived: boolean | null = null, type: TaskType["type"] = "task"): Promise<TaskType[] | unknown> {
         if (!db) return;
 
+        // await db.runAsync("DELETE FROM task");
+        // await db.runAsync("DELETE FROM folder");
+        // await db.runAsync("DELETE FROM sync_queue");
         console.log("Data :", await db.getAllAsync("SELECT * FROM sync_queue ORDER By created_at ASC"));
 
         try {
@@ -178,13 +183,73 @@ export const useTasks = () => {
         }
     }
 
-    async function toggleArchiveTasks(data: Array<TaskType["idTask"]>, archived: boolean = false): Promise<boolean | unknown> {
+    async function toggleArchiveTasks(idUser: string, data: Array<TaskType["idTask"]>, archived: boolean = false): Promise<boolean | unknown> {
         if (!db) return;
         if (data.length == 0) return true;
         const placeholder = Array(data.length).fill(0).map((_) => "?").join(",");
 
         try {
-            await db.runAsync(`UPDATE task set archived = ? WHERE id_task IN (${placeholder})`, [archived ? 1 : 0, ...data]);
+            await db.withTransactionAsync(async () => {
+                if (archived) {
+                    await db.runAsync(`
+                        UPDATE task 
+                        set 
+                            archived = ?,
+                            pinned = 0 
+                        WHERE id_task IN (${placeholder})`
+                        ,
+                        [
+                            archived ? 1 : 0,
+                            ...data
+                        ]
+                    );
+                }
+                else {
+                    await db.runAsync(`
+                        UPDATE task 
+                        set archived = ? 
+                        WHERE id_task IN (${placeholder})`
+                        ,
+                        [
+                            archived ? 1 : 0,
+                            ...data
+                        ]
+                    );
+                }
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity IN (${placeholder})
+                    AND id_user = ?
+                    `,
+                    [
+                        ...data,
+                        idUser,
+                    ]
+                );
+
+                for (const task of data) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            task,
+                            SyncTable.TASK,
+                            SyncAction.INSERT,
+                        ]
+                    );
+                }
+            });
+
             return true;
         }
         catch (e) {
@@ -192,13 +257,48 @@ export const useTasks = () => {
         }
     }
 
-    async function deleteTasks(data: Array<TaskType["idTask"]>): Promise<boolean | unknown> {
+    async function deleteTasks(idUser: string, data: Array<TaskType["idTask"]>): Promise<boolean | unknown> {
         if (!db) return;
         if (data.length == 0) return true;
         const placeholder = Array(data.length).fill(0).map((_) => "?").join(",");
 
         try {
-            await db.runAsync(`DELETE FROM task WHERE id_task IN (${placeholder})`, [...data]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`DELETE FROM task WHERE id_task IN (${placeholder})`, [...data]);
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity IN (${placeholder})
+                    AND id_user = ?
+                    `,
+                    [
+                        ...data,
+                        idUser,
+                    ]
+                );
+
+                for (const task of data) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            task,
+                            SyncTable.TASK,
+                            SyncAction.DELETE,
+                        ]
+                    );
+                }
+            });
+
             return true;
         }
         catch (e) {
@@ -254,12 +354,56 @@ export const useTasks = () => {
         }
     }
 
-    async function togglePinTask(tasks: TaskType["idTask"][], pin: boolean = false): Promise<boolean | unknown> {
+    async function togglePinTask(idUser: string, tasks: TaskType["idTask"][], pin: boolean = false): Promise<boolean | unknown> {
         if (!db || tasks.length == 0) return;
         const placeholder = tasks.map(() => "?").join(",");
 
         try {
-            await db.runAsync(`UPDATE task SET pinned = ? WHERE id_task IN (${placeholder}) AND type = ?`, [Number(pin), ...tasks, "task"]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`
+                    UPDATE task 
+                    SET pinned = ? 
+                    WHERE id_task IN (${placeholder}) 
+                    AND type = ?
+                    `,
+                    [
+                        Number(pin),
+                        ...tasks,
+                        "task",
+                    ]);
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity IN (${placeholder})
+                    AND id_user = ?
+                    `,
+                    [
+                        ...tasks,
+                        idUser,
+                    ]
+                );
+
+                for (const task of tasks) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            task,
+                            SyncTable.TASK,
+                            SyncAction.INSERT,
+                        ]
+                    );
+                }
+            });
 
             return true;
         }
@@ -268,12 +412,57 @@ export const useTasks = () => {
         }
     }
 
-    async function moveTasks(tasks: TaskType["idTask"][], folder: FolderType["idFolder"] | null): Promise<boolean | unknown> {
+    async function moveTasks(idUser: string, tasks: TaskType["idTask"][], folder: FolderType["idFolder"] | null): Promise<boolean | unknown> {
         if (!db || tasks.length == 0) return;
         const placeholder = tasks.map(() => "?").join(",");
 
         try {
-            await db.runAsync(`UPDATE task SET id_folder = ? WHERE id_task IN (${placeholder}) AND type = ?`, [folder ? folder : null, ...tasks, "task"]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`
+                    UPDATE task 
+                    SET id_folder = ? 
+                    WHERE id_task IN (${placeholder}) 
+                    AND type = ?
+                    `,
+                    [
+                        folder ? folder : null,
+                        ...tasks,
+                        "task"
+                    ]
+                );
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity IN (${placeholder})
+                    AND id_user = ?
+                    `,
+                    [
+                        ...tasks,
+                        idUser,
+                    ]
+                );
+
+                for (const task of tasks) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            task,
+                            SyncTable.TASK,
+                            SyncAction.INSERT,
+                        ]
+                    );
+                }
+            });
 
             return true;
         }
@@ -282,12 +471,57 @@ export const useTasks = () => {
         }
     }
 
-    async function markTasksDone(tasks: TaskType["idTask"][]): Promise<boolean | unknown> {
+    async function markTasksDone(idUser: string, tasks: TaskType["idTask"][]): Promise<boolean | unknown> {
         if (!db || tasks.length == 0) return;
         const placeholder = tasks.map(() => "?").join(",");
 
         try {
-            await db.runAsync(`UPDATE task SET done = ? WHERE id_task IN (${placeholder}) AND type = ?`, [1, ...tasks, "task"]);
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`
+                    UPDATE task 
+                    SET done = ? 
+                    WHERE id_task IN (${placeholder}) 
+                    AND type = ?
+                    `,
+                    [
+                        1,
+                        ...tasks,
+                        "task"
+                    ]
+                );
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity IN (${placeholder})
+                    AND id_user = ?
+                    `,
+                    [
+                        ...tasks,
+                        idUser,
+                    ]
+                );
+
+                for (const task of tasks) {
+                    await db.runAsync(`
+                        INSERT INTO sync_queue (
+                            id,
+                            id_user,
+                            id_entity, 
+                            entity_table, 
+                            action
+                        )
+                        VALUES (?, ?, ?, ?, ?)
+                        `,
+                        [
+                            createId(),
+                            idUser,
+                            task,
+                            SyncTable.TASK,
+                            SyncAction.INSERT,
+                        ]
+                    );
+                }
+            });
 
             return true;
         }
@@ -300,46 +534,106 @@ export const useTasks = () => {
         if (!db) return;
 
         try {
-            if (task.type == "task") {
-                await db.runAsync(
-                    "INSERT INTO task (id_task, id_user, id_folder, title, content, icon, archived, start_at, notification_id, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            await db.withTransactionAsync(async () => {
+                if (task.type == "task") {
+                    await db.runAsync(`
+                        INSERT INTO task (
+                            id_task,
+                            id_user,
+                            id_folder,
+                            title,
+                            content,
+                            icon,
+                            archived,
+                            start_at,
+                            notification_id,
+                            type
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        `,
+                        [
+                            task.idTask,
+                            idUser,
+                            task.idFolder ?? null,
+                            (task.title ?
+                                task.title.trim() : null
+                            ),
+                            (task.content ?
+                                task.content.trim() : null
+                            ),
+                            task.icon ?? null,
+                            task.archived ? 1 : 0,
+                            task.startAt,
+                            task.notificationId,
+                            task.type,
+                        ]
+                    );
+                }
+                else {
+                    await db.runAsync(`
+                        INSERT INTO task (
+                            id_task,
+                            id_user,
+                            title,
+                            content,
+                            icon,
+                            start_at,
+                            end_at,
+                            remind_before,
+                            notification_id,
+                            type
+                        ) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        `,
+                        [
+                            task.idTask,
+                            idUser,
+                            (task.title ?
+                                task.title.trim() : null
+                            ),
+                            (task.content ?
+                                task.content.trim() : null
+                            ),
+                            task.icon ?? null,
+                            task.startAt,
+                            task.endAt ? String(task.endAt) : null,
+                            task.remindBefore ?? null,
+                            task.notificationId,
+                            task.type,
+                        ]
+                    );
+                }
+
+                await db.runAsync(`
+                    DELETE FROM sync_queue 
+                    WHERE id_entity = ?
+                    AND id_user = ?
+                    `,
                     [
                         task.idTask,
                         idUser,
-                        task.idFolder ?? null,
-                        (task.title ?
-                            task.title.trim() : null
-                        ),
-                        (task.content ?
-                            task.content.trim() : null
-                        ),
-                        task.icon ?? null,
-                        task.archived ? 1 : 0,
-                        task.startAt,
-                        task.notificationId,
-                        task.type,
-                    ]);
-            }
-            else {
-                await db.runAsync(
-                    "INSERT INTO task (id_task, id_user, title, content, icon, start_at, end_at, remind_before, notification_id, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    ]
+                );
+
+                await db.runAsync(`
+                    INSERT INTO sync_queue (
+                        id,
+                        id_user,
+                        id_entity, 
+                        entity_table, 
+                        action
+                    )
+                    VALUES (?, ?, ?, ?, ?)
+                    `,
                     [
-                        task.idTask,
+                        createId(),
                         idUser,
-                        (task.title ?
-                            task.title.trim() : null
-                        ),
-                        (task.content ?
-                            task.content.trim() : null
-                        ),
-                        task.icon ?? null,
-                        task.startAt,
-                        task.endAt ? String(task.endAt) : null,
-                        task.remindBefore ?? null,
-                        task.notificationId,
-                        task.type,
-                    ]);
-            }
+                        task.idTask,
+                        SyncTable.TASK,
+                        SyncAction.INSERT,
+                    ]
+                );
+            });
 
             return true;
         }
@@ -348,11 +642,22 @@ export const useTasks = () => {
         }
     }
 
-    async function updateTaskNotification(id: TaskType["idTask"], notification: TaskType["notificationId"], type: TaskType["type"]): Promise<boolean | unknown> {
+    async function updateTaskNotificationId(id: TaskType["idTask"], notification: TaskType["notificationId"], type: TaskType["type"]): Promise<boolean | unknown> {
         if (!db) return;
 
         try {
-            await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ? AND type = ?", [notification, id, type]);
+            await db.runAsync(`
+                UPDATE task 
+                SET notification_id = ? 
+                WHERE id_task = ? 
+                AND type = ?
+                `,
+                [
+                    notification,
+                    id,
+                    type
+                ]
+            );
 
             return true;
         }
@@ -361,7 +666,7 @@ export const useTasks = () => {
         }
     }
 
-    async function updateTask(id: TaskType["idTask"], data: Partial<TaskType>): Promise<boolean | unknown> {
+    async function updateTask(idUser: string, id: TaskType["idTask"], data: Partial<TaskType>): Promise<boolean | unknown> {
         if (!db) return;
         let task: Partial<TaskType> = {
             ...data,
@@ -369,20 +674,65 @@ export const useTasks = () => {
         };
 
         try {
-            await db.runAsync(
-                "UPDATE task SET id_folder = ?, title = ?, content = ?, icon = ?, start_at = ?, end_at = ?, archived = ?, remind_before = ?, notification_id = ?, type = ? WHERE id_task = ?",
+            await db.withTransactionAsync(async () => {
+                await db.runAsync(`
+                    UPDATE task 
+                    SET 
+                        id_folder = ?, 
+                        title = ?,
+                        content = ?,
+                        icon = ?,
+                        start_at = ?,
+                        end_at = ?,
+                        archived = ?,
+                        remind_before = ?,
+                        notification_id = ?,
+                        type = ?
+                    WHERE id_task = ?
+                    `,
+                    [
+                        task.type == "task" ? task.idFolder ?? null : null,
+                        task.title ? task.title.trim() : null,
+                        task.content ? task.content.trim() : null,
+                        task.icon ?? null,
+                        task.startAt!,
+                        task.type == "task" ? null : String(task.endAt ?? new Date()),
+                        task.type == "task" ? task.archived ? 1 : 0 : null,
+                        task.type == "event" ? task.remindBefore ?? 5 : null,
+                        task.notificationId ?? "",
+                        task.type ?? "task",
+                        id,
+                    ]
+                );
+            });
+
+            await db.runAsync(`
+                DELETE FROM sync_queue 
+                WHERE id_entity = ?
+                AND id_user = ?
+                `,
                 [
-                    task.type == "task" ? task.idFolder ?? null : null,
-                    task.title ? task.title.trim() : null,
-                    task.content ? task.content.trim() : null,
-                    task.icon ?? null,
-                    task.startAt!,
-                    task.type == "task" ? null : String(task.endAt ?? new Date()),
-                    task.type == "task" ? task.archived ? 1 : 0 : 0,
-                    task.remindBefore ? task.remindBefore : task.type == "event" ? 5 : null,
-                    task.notificationId ?? "",
-                    task.type ?? "task",
                     id,
+                    idUser,
+                ]
+            );
+
+            await db.runAsync(`
+                    INSERT INTO sync_queue (
+                        id,
+                        id_user,
+                        id_entity, 
+                        entity_table, 
+                        action
+                    )
+                    VALUES (?, ?, ?, ?, ?)
+                    `,
+                [
+                    createId(),
+                    idUser,
+                    id,
+                    SyncTable.TASK,
+                    SyncAction.INSERT,
                 ]
             );
 
@@ -406,7 +756,7 @@ export const useTasks = () => {
         moveTasks,
         markTasksDone,
         createTask,
-        updateTaskNotification,
+        updateTaskNotificationId,
         updateTask,
     }
 }

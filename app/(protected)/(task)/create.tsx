@@ -224,7 +224,7 @@ export default function CreateTaskPage() {
                 `${String(date.getHours() == 0 ? 0 : date.getHours() + 2).padStart(2, "0")} : ${String(date.getMinutes()).padStart(2, "0")}`
             ,
             remindBefore: task.remindBefore ?? 30,
-            archive: task.archived,
+            archive: !!task.archived,
         }
     }
 
@@ -386,6 +386,8 @@ export default function CreateTaskPage() {
             }
         }
 
+        let notificationId = paramTask?.notificationId ?? createId();
+
         try {
             setLoading(true);
             loadingRef.current = true;
@@ -398,13 +400,16 @@ export default function CreateTaskPage() {
             const startAt = new Date(dateSelected.getFullYear(), dateSelected.getMonth(), dateSelected.getDate(), Number(startHour), Number(startMin), 0, 0);
             const endAt = target == "event" ? new Date(dateSelected.getFullYear(), dateSelected.getMonth(), dateSelected.getDate(), Number(endHour), Number(endMin)) : null;
             let scheduleDate = startAt;
-            let notificationId = createId();
 
             if (target == "event" && inputsValues.remindBefore && !isNaN(inputsValues.remindBefore)) {
                 scheduleDate = new Date(startAt.getTime() - (60_000 * inputsValues.remindBefore));
             }
 
-            if (!inputsValues.archive) {
+            if (
+                !inputsValues.archive
+                &&
+                scheduleDate.getTime() > Date.now()
+            ) {
                 notificationId = await Notification.scheduleNotificationAsync({
                     content: {
                         title: inputsValues.title,
@@ -460,7 +465,7 @@ export default function CreateTaskPage() {
                     await Notification.dismissNotificationAsync(paramTask.notificationId);
                 }
 
-                await updateTask(paramTask?.idTask ?? "", task);
+                await updateTask(user.idUser, paramTask?.idTask ?? "", task);
 
                 setToast(t("create_edit_success"), "success");
             }
@@ -504,6 +509,8 @@ export default function CreateTaskPage() {
         catch (e) {
             setToast(t("sqlite_error"), "error");
             console.log(e);
+            await Notification.cancelScheduledNotificationAsync(notificationId);
+            await Notification.dismissNotificationAsync(notificationId);
         }
         finally {
             setLoading(false);

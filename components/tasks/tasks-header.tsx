@@ -33,7 +33,7 @@ const FolderButton = memo(({ children, active = false, ...rest }: FolderButtonPr
         <PressableAnimated
             {...rest}
             scale={.95}
-            className="dark:bg-black bg-white rounded-xl"
+            className="w-full dark:bg-black bg-white rounded-xl"
         >
             <View
                 style={{
@@ -47,6 +47,7 @@ const FolderButton = memo(({ children, active = false, ...rest }: FolderButtonPr
                 <TextAnimated
                     dark={active ? "rgba(0, 0, 0, .8)" : "rgba(255, 255, 255, .8)"}
                     light={active ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)"}
+                    numberOfLines={1}
                     className={clsx(
                         "text-lg",
                         active && "font-bold",
@@ -79,17 +80,17 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
     const filterScrollViewRef = useRef<Animated.ScrollView>(null);
     const loadingShared = useSharedValue<boolean>(loading);
     const refreshPosition = useSharedValue<number>(0);
-    const foldersButtonsSizes = useRef<number[]>([]);
     const router = useRouter();
     const tasksSelectedShared = useSharedValue<boolean>(false);
     const contextMenuActive = useSharedValue<boolean>(false);
     const [taskNotPinned, setTaskNotPinned] = useState<boolean>(false);
+    const folderWidth = 120;
 
     const onFolderPress = useCallback((folder: FolderType, index: number) => {
         if ((!currentFolder && index == 0) || (currentFolder && folder.idFolder == currentFolder)) return;
         setCurrentFolder(index == 0 ? null : folder.idFolder);
-        foldersFlatListRef.current?.scrollToOffset({
-            offset: index == 0 ? 0 : (index * foldersButtonsSizes.current[index]),
+        foldersFlatListRef.current?.scrollToIndex({
+            index,
         });
     }, [currentFolder]);
 
@@ -122,6 +123,9 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
                     .duration(500)
                     .easing(Easing.inOut(Easing.quad))
                 }
+                style={{
+                    width: folderWidth,
+                }}
             >
                 <FolderButton
                     key={folder.idFolder}
@@ -129,7 +133,6 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
                     onPress={() => onFolderPress(folder, index)}
                     delayLongPress={150}
                     onLongPress={(e) => onFolderLongPress(e, folder, index)}
-                    onLayout={(e) => foldersButtonsSizes.current[index] = e.nativeEvent.layout.width}
                 >
                     {
                         index == 0 ?
@@ -297,6 +300,12 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
         ],
         pointerEvents: (contextMenuActive.value && tasksSelectedShared.value) ? "auto" : "none",
     }));
+
+    const getItemLayout = useCallback((_data: unknown, index: number) => ({
+        length: folderWidth,
+        offset: index * folderWidth,
+        index,
+    }), []);
 
     return (
         <View className="absolute w-full z-[50]">
@@ -560,9 +569,12 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
                                                 data={displayedFolders}
                                                 keyExtractor={(folder) => folder.idFolder}
                                                 renderItem={foldersRenderItem}
+                                                getItemLayout={getItemLayout}
                                                 scrollEventThrottle={16}
-                                                initialNumToRender={3}
-                                                maxToRenderPerBatch={Math.ceil(displayedFolders.length / 2)}
+                                                initialNumToRender={10}
+                                                updateCellsBatchingPeriod={0}
+                                                windowSize={100}
+                                                maxToRenderPerBatch={10}
                                                 removeClippedSubviews={false}
                                                 entering={SlideInLeft
                                                     .duration(300)

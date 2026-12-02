@@ -25,6 +25,7 @@ import { Icon } from "../icon";
 import { PressableAnimated } from "../pressable-animated";
 import { Skeleton } from "../skeleton";
 import { TextAnimated } from "../text-animated";
+import { useSettingsData } from "@/hooks/settings/use-settings-data";
 
 export const EVENT_HEIGHT = 85;
 
@@ -78,6 +79,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     const loadingRef = useRef<boolean>(false);
     const [editable, setEditable] = useState<boolean>(false);
     const { user } = useAuth();
+    const { setting } = useSettingsData();
 
     const displayDay = useMemo(() => {
         return !targetDate ? "" : (`${daysTranslation[i18n.language == "fr" ? "fr" : "en"][targetDate.getDay()]}, ${format(targetDate, i18n.language == "fr" ? "dd / MM / yyyy" : "M / dd / yyyy")}`);
@@ -496,7 +498,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     }, [targetDate]);
 
     const handleDeleteEvent = useCallback(async (entry: EventType | null = null) => {
-        if ((loadingRef.current && !entry) || (!loadingRef.current && !selected)) return;
+        if ((loadingRef.current && !entry) || (!loadingRef.current && !selected) || !user) return;
 
         if (!entry) {
             setLoading(true);
@@ -529,7 +531,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
         }
 
         try {
-            await deleteEvents([entry.idTask]);
+            await deleteEvents(user.idUser, [entry.idTask]);
             await cancelScheduledNotificationAsync(entry.notificationId);
             await dismissNotificationAsync(entry.notificationId);
 
@@ -556,7 +558,52 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
             setToast(t("sqlite_error"), "error");
             console.log(e);
         }
-    }, [setToast, setDismiss, i18n.language, selected, events, eventsCount]);
+    }, [setToast, setDismiss, i18n.language, selected, events, eventsCount, user, handleGetEvents]);
+
+    const handleDeleteEventUnsafe = useCallback(async () => {
+        if (loadingRef.current || !selected || !user) return;
+
+        const entry = selected;
+
+        setLoading(true);
+        eventsTmp.current = [...events];
+        setEvents(prev => [...prev.filter(e => e.idTask != entry.idTask)]);
+        setEventsCount(prev => prev - 1);
+        position.value = null;
+        setSelected(null);
+
+        try {
+            await deleteEvents(user.idUser, [entry.idTask]);
+            await cancelScheduledNotificationAsync(entry.notificationId);
+            await dismissNotificationAsync(entry.notificationId);
+
+            eventsTmp.current = [];
+            refreshing.value = true;
+
+            if (events.length < eventsCount && events.length < limit) {
+                loadingRef.current = false;
+                handleGetEvents(true);
+            }
+            else {
+                setLoading(false);
+            }
+        }
+        catch (e) {
+            console.log(e);
+            if (eventsTmp.current.length > 0) {
+                setEvents(() => {
+                    setEventsCount(prev => prev + 1);
+
+                    return [...eventsTmp.current];
+                });
+            }
+            setToast(t("sqlite_error"), "error");
+        }
+        finally {
+            setLoading(false);
+            eventsTmp.current = [];
+        }
+    }, [setToast, setDismiss, i18n.language, selected, events, eventsCount, user, handleGetEvents]);
 
     useEffect(() => {
         loadingRef.current = loading;
@@ -811,7 +858,16 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
 
                         <PressableAnimated
                             scale={.95}
-                            onPress={() => handleDeleteEvent()}
+                            onPress={() => {
+                                if (!setting) return;
+
+                                if (setting.confirmBeforeDelete) {
+                                    handleDeleteEvent();
+                                }
+                                else {
+                                    handleDeleteEventUnsafe();
+                                }
+                            }}
                             className="w-full flex flex-row items-center"
                         >
                             <View className="w-[30%]">
@@ -851,6 +907,6 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
                     </View>
                 </Animated.View>
             </Animated.View>
-        </GestureDetector>
+        </GestureDetector >
     );
 });

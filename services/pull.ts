@@ -16,8 +16,9 @@ import * as Notification from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { SQLiteDatabase } from "expo-sqlite";
 
-async function setNotification(entry: TaskType, plannedDate: Date | number, setting: SQLiteSettingType | null) {
+async function setNotification(entry: Pick<TaskType, "idTask" | "title" | "content" | "type">, plannedDate: Date | number, setting: SQLiteSettingType | null) {
     let sound: NotificationSoundType | null = null;
+    const type = entry.type.toLowerCase();
 
     if (setting?.notification_sound) {
         sound = JSON.parse(setting.notification_sound);
@@ -27,17 +28,17 @@ async function setNotification(entry: TaskType, plannedDate: Date | number, sett
         content: {
             title: entry.title,
             subtitle: (() => {
-                if (entry.type == "task") {
+                if (type == "task") {
                     return setting?.language == "fr" ? "(Tâche)" : "(Task)";
                 }
                 return setting?.language == "fr" ? "(Évènement)" : "(Event)";
             })(),
             body: entry.content,
             sound: sound ? sound.fileName : "sound02.wav",
-            categoryIdentifier: entry.type == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
+            categoryIdentifier: type == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
             data: {
                 taskId: entry.idTask,
-                taskType: entry.type,
+                taskType: type,
             }
         },
         trigger: {
@@ -130,12 +131,20 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                     );
 
                     if (notificationChanged) {
-                        if (Date.now() < new Date(plannedDate).getTime()) {
+                        if (
+                            Date.now() < new Date(plannedDate).getTime()
+                            &&
+                            !entry.task?.archived
+                        ) {
                             const { folder, ...rest } = entry.task!;
                             const notificationId = await setNotification({ ...rest }, plannedDate, setting);
 
                             await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, task.id_task]);
                         }
+                        await Notification.cancelScheduledNotificationAsync(task.notification_id);
+                        await Notification.dismissNotificationAsync(task.notification_id);
+                    }
+                    else if (entry.task?.archived) {
                         await Notification.cancelScheduledNotificationAsync(task.notification_id);
                         await Notification.dismissNotificationAsync(task.notification_id);
                     }
@@ -175,7 +184,11 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                 else {
                     let notificationId = createId();
 
-                    if (Date.now() < new Date(plannedDate).getTime()) {
+                    if (
+                        Date.now() < new Date(plannedDate).getTime()
+                        &&
+                        !entry.task?.archived
+                    ) {
                         const { folder, ...rest } = entry.task!;
                         notificationId = await setNotification({ ...rest }, plannedDate, setting);
                     }
@@ -459,4 +472,57 @@ export async function pullUser(db: SQLiteDatabase, data: UserType, idUser: strin
     catch {
         return "error";
     }
+}
+
+export async function rescheduleTaskNotifications(db: SQLiteDatabase, idUser: string): Promise<void> {
+    try {
+        const setting: SQLiteSettingType | null = await db.getFirstAsync(`
+            SELECT s.* 
+            FROM setting s 
+            JOIN user u 
+            ON u.id_setting = s.id_setting 
+            WHERE u.id_user = ?
+            `,
+            [
+                idUser,
+            ]
+        );
+
+        const scheduled = new Set(
+            (await Notification.getAllScheduledNotificationsAsync()).map(notification => notification.identifier)
+        );
+
+        const tasks: SQLiteTaskType[] = await db.getAllAsync(`
+            SELECT * 
+            FROM task 
+            WHERE 
+                start_at > ?
+            AND 
+                (done IS NULL OR done = 0)
+            AND 
+                (archived IS NULL OR archived = 0)
+            `,
+            [
+                Date.now(),
+            ]
+        );
+
+        for (const task of tasks) {
+            if (scheduled.has(task.notification_id)) continue;
+
+            const plannedDate = task.start_at - ((task.remind_before ?? 0) * 60 * 1000);
+
+            if (plannedDate <= Date.now()) continue;
+
+            const notificationId = await setNotification({
+                idTask: task.id_task,
+                title: task.title,
+                content: task.content,
+                type: task.type,
+            }, plannedDate, setting);
+
+            await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, task.id_task]);
+        }
+    }
+    catch { }
 }

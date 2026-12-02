@@ -46,7 +46,7 @@ export const TasksPager = memo(({ context, foldersModalActive, position: selectP
     const foldersGap = 15;
     const { t, i18n } = useTranslation();
     const router = useRouter();
-    const {setting} = useSettingsData();
+    const { setting } = useSettingsData();
 
     const displayedFolders = useMemo(() => [
         DEFAULT_FOLDER,
@@ -308,9 +308,9 @@ export const TasksPager = memo(({ context, foldersModalActive, position: selectP
                             onPress={() => {
                                 if (folderSelected) {
                                     handleCloseContextMenu();
-                                    if(!setting) return;
+                                    if (!setting) return;
 
-                                    if(setting.confirmBeforeDelete) {
+                                    if (setting.confirmBeforeDelete) {
                                         handleDeleteFolder(true, folderSelected);
                                     }
                                     else {
@@ -346,8 +346,9 @@ export const TasksPager = memo(({ context, foldersModalActive, position: selectP
                 nestedScrollEnabled
                 pagingEnabled
                 decelerationRate="fast"
-                initialNumToRender={1}
-                maxToRenderPerBatch={1}
+                initialNumToRender={10}
+                maxToRenderPerBatch={10}
+                windowSize={100}
                 updateCellsBatchingPeriod={0}
                 scrollEventThrottle={16}
                 removeClippedSubviews={false}

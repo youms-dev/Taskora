@@ -4,7 +4,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { FolderType } from "@/types/database/folder";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
@@ -30,6 +30,7 @@ export const FoldersList = memo(({ selected, onSelect }: Props) => {
     const [init, setInit] = useState<boolean>(true);
     const { setToast } = useToast();
     const { user } = useAuth();
+    const loadingRef = useRef<boolean>(false);
 
     const renderItem = useCallback(({ item: folder, index }: { item: FolderType; index: number }) => {
         return (
@@ -57,7 +58,7 @@ export const FoldersList = memo(({ selected, onSelect }: Props) => {
                     }}
                     className="w-full h-full flex flex-row justify-between items-center"
                 >
-                    <View className="max-w-[70%]">
+                    <View className="max-w-[85%]">
                         <TextAnimated
                             numberOfLines={1}
                             className="text-xl"
@@ -130,20 +131,30 @@ export const FoldersList = memo(({ selected, onSelect }: Props) => {
     }, [i18n.language, folders, theme, loading, init]);
 
     const handleGetFolders = useCallback(async () => {
-        if (loading || !user) return;
+        if (loadingRef.current || !user) return;
         try {
             setLoading(true);
+            loadingRef.current = true;
             const data = await getFolders(user.idUser, folders.length, limit) as FolderType[];
 
-            setFolders(data);
-            setLoading(false);
+            setFolders(prev => {
+                const set = new Set(prev.map(f => f.idFolder));
+
+                return ([
+                    ...prev,
+                    ...data.filter(f => !set.has(f.idFolder)),
+                ]);
+            });
             setInit(false);
         }
         catch (e) {
-            setLoading(false);
             setToast(t("sqlite_error"), "error", 5000);
         }
-    }, [folders, loading, count, user]);
+        finally {
+            setLoading(false);
+            loadingRef.current = false;
+        }
+    }, [folders, user]);
 
     const handleGetFoldersCount = useCallback(async () => {
         if (!user) return;
@@ -168,11 +179,9 @@ export const FoldersList = memo(({ selected, onSelect }: Props) => {
     }, []);
 
     const onEndReached = useCallback(() => {
-        if (!loading && folders.length < count) {
-            handleGetFolders();
-        }
-        return null;
-    }, [loading, count, folders]);
+        if (loadingRef.current || folders.length >= count) return;
+        handleGetFolders();
+    }, [count, folders, handleGetFolders]);
 
     return (
         <FlatList

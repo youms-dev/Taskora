@@ -48,11 +48,12 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
     const { setToast, setDismiss } = useToast();
     const selected = useSharedValue<boolean>(false);
     const selection = useSharedValue<boolean>(false);
-    const { deleteTasks, toggleArchiveTasks, updateTaskNotification } = useTasks();
+    const { deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks();
     const { t } = useTranslation();
     const loadingShared = useSharedValue<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
     const { setting } = useSettingsData();
+    const { user } = useAuth();
 
     const sound = useMemo(() => {
         if (!setting || !setting.notificationSound) return null;
@@ -97,10 +98,10 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
     }, [onDelete, task, onRefresh, loading, setting]);
 
     const handleDeleteTask = useCallback(async () => {
-        if (loading) return;
+        if (loading || !user) return;
         try {
             setLoading(true);
-            await deleteTasks([task.idTask]);
+            await deleteTasks(user.idUser, [task.idTask]);
             await cancelScheduledNotificationAsync(task.notificationId);
             await dismissNotificationAsync(task.notificationId);
             setLoading(false);
@@ -111,16 +112,16 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
             setLoading(false);
             console.log(e);
         }
-    }, [task, onRefresh, loading]);
+    }, [task, onRefresh, loading, user]);
 
     const handleUnArchive = useCallback(async () => {
-        if (loading) return;
+        if (loading || !user) return;
         onUnArchive?.(task);
         try {
             const date = new Date();
 
             setLoading(true);
-            await toggleArchiveTasks([task.idTask]);
+            await toggleArchiveTasks(user.idUser, [task.idTask]);
             if (date.getTime() < task.startAt) {
                 const notificationId = await scheduleNotificationAsync({
                     content: {
@@ -140,7 +141,7 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
                         date: new Date(task.startAt),
                     },
                 });
-                await updateTaskNotification(task.idTask, notificationId, "task");
+                await updateTaskNotificationId(task.idTask, notificationId, "task");
                 console.log("New Schedule :", notificationId);
             }
             setLoading(false);
@@ -153,7 +154,7 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
             setLoading(false);
             console.log(e);
         }
-    }, [onUnArchive, task, loading, onRefresh, sound]);
+    }, [onUnArchive, task, loading, onRefresh, sound, user]);
 
     const handleLongPressLocal = useCallback((vibrate: boolean = true) => {
         if (!loading) {
@@ -386,7 +387,7 @@ export default function Archives() {
     const scrollCheckPoint = 50;
     const themeShared = useSharedValue<typeof theme>("dark");
     const headerWidth = useSharedValue<number>(0);
-    const { getTasks, getTasksCount, deleteTasks, toggleArchiveTasks, updateTaskNotification } = useTasks();
+    const { getTasks, getTasksCount, deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks();
     const limit = 10;
     const pathname = usePathname();
     const [count, setCount] = useState<number>(0);
@@ -637,7 +638,7 @@ export default function Archives() {
     }, [selectMap]);
 
     const handleUnArchiveTasks = useCallback(async () => {
-        if (selectMap.size == 0 || processing) return;
+        if (selectMap.size == 0 || processing || !user) return;
         setProcessing(true);
         const tab = [...tasksSelected];
 
@@ -646,7 +647,7 @@ export default function Archives() {
         setCount(prev => prev - tab.length);
 
         try {
-            await toggleArchiveTasks([...tab.map(t => t.idTask)], false);
+            await toggleArchiveTasks(user.idUser, [...tab.map(t => t.idTask)], false);
             await Promise.all(tab.map(async (task) => {
                 const date = new Date();
 
@@ -669,7 +670,7 @@ export default function Archives() {
                             date: task.startAt,
                         },
                     });
-                    await updateTaskNotification(task.idTask, notificationId, "task");
+                    await updateTaskNotificationId(task.idTask, notificationId, "task");
                 }
             }));
 
@@ -685,10 +686,10 @@ export default function Archives() {
             handleGetTasks(true);
             setToast(t("sqlite_error"), "error");
         }
-    }, [setToast, i18n.language, selectMap, processing, tasksSelected]);
+    }, [setToast, i18n.language, selectMap, processing, tasksSelected, user]);
 
     const handleDeleteTasks = useCallback(async (init: boolean = false) => {
-        if (selectMap.size == 0 || processing) return;
+        if (selectMap.size == 0 || processing || !user) return;
         setProcessing(true);
         const tab = [...tasksSelected];
 
@@ -712,7 +713,7 @@ export default function Archives() {
         }
 
         try {
-            await deleteTasks([...tab.map(t => t.idTask)]);
+            await deleteTasks(user.idUser, [...tab.map(t => t.idTask)]);
             await Promise.all(tab.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
                 await dismissNotificationAsync(task.notificationId);
@@ -728,10 +729,10 @@ export default function Archives() {
             setProcessing(false);
             setToast(t("sqlite_error"), "error");
         }
-    }, [setToast, i18n.language, selectMap, processing, tasksSelected]);
+    }, [setToast, i18n.language, selectMap, processing, tasksSelected, user]);
 
     const handleDeleteTasksUnsafe = useCallback(async () => {
-        if (processing || !setting) return;
+        if (processing || !setting || !user) return;
         if (setting.confirmBeforeDelete) return;
 
         setProcessing(true);
@@ -744,7 +745,7 @@ export default function Archives() {
         setCount(prev => prev - tab.length);
 
         try {
-            await deleteTasks([...tab.map(t => t.idTask)]);
+            await deleteTasks(user.idUser, [...tab.map(t => t.idTask)]);
             await Promise.all(tab.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
                 await dismissNotificationAsync(task.notificationId);
@@ -760,7 +761,7 @@ export default function Archives() {
             setProcessing(false);
             setToast(t("sqlite_error"), "error");
         }
-    }, [setToast, i18n.language, selectMap, processing, tasksSelected, setting]);
+    }, [setToast, i18n.language, selectMap, processing, tasksSelected, setting, user]);
 
     useEffect(() => {
         if (pathname == "/archives") {

@@ -5,7 +5,7 @@ import { AUTH_STORE, DEVICE_STORE } from "@/constants/secure-store";
 import { api } from "@/lib/axios";
 import { emitter } from "@/lib/event-emitter";
 import { backgroundDeleteTask, backgroundMarkTaskDone, backgroundUpdateTaskNotification } from "@/services/notification";
-import { pullFolder, pullSessions, pullSetting, pullTask, pullUser } from "@/services/pull";
+import { pullFolder, pullSessions, pullSetting, pullTask, pullUser, rescheduleTaskNotifications } from "@/services/pull";
 import { pushFolders, pushSetting, pushTasks } from "@/services/push";
 import { AuthType } from "@/types/auth";
 import { FolderType } from "@/types/database/folder";
@@ -297,6 +297,10 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         //     emitter.emit(EVENTS_CHANGED);
         //     emitter.emit(FOLDERS_CHANGED);
         // }
+
+        // Re-arm notifications that are missing a scheduled reminder (e.g. tasks
+        // pulled before a fix, or whose reminder was dropped by an earlier pull).
+        await rescheduleTaskNotifications(db, auth.user.id);
 
         if (errorOccurred) {
             return "error";

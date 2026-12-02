@@ -9,6 +9,7 @@ import { EVENTS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { ICON_TYPE } from "@/constants/icons";
 import { useAuth } from "@/hooks/auth-provider";
 import { useTasks } from "@/hooks/database/use-tasks";
+import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { emitter } from "@/lib/event-emitter";
@@ -153,6 +154,7 @@ export default function TaskPage() {
     const scrollY = useSharedValue<number>(0);
     const contextMenuActive = useSharedValue<boolean>(false);
     const { user } = useAuth();
+    const { setting } = useSettingsData();
 
     if (!id) {
         if (router.canGoBack()) {
@@ -333,35 +335,37 @@ export default function TaskPage() {
         ) {
             const daysDiff = taskPlannedDateFormatted.getDate() - systemDate.getDate();
 
-            if (daysDiff > 0) {
-                return (
-                    <TimeComponent
-                        remaining={daysDiff}
-                        target={t("[id]_days", { many: daysDiff > 1 ? "s" : "" })}
-                    />
-                );
-            }
-            else {
-                const hoursDiff = taskPlannedDateFormatted.getHours() - systemDate.getHours();
-
-                if (hoursDiff > 1) {
+            if (daysDiff >= 0) {
+                if (daysDiff > 0) {
                     return (
                         <TimeComponent
-                            remaining={hoursDiff}
-                            target={t("[id]_hours", { many: hoursDiff > 1 ? "s" : "" })}
+                            remaining={daysDiff}
+                            target={t("[id]_days", { many: daysDiff > 1 ? "s" : "" })}
                         />
                     );
                 }
                 else {
-                    const diff = taskPlannedDateFormatted.getTime() - systemDate.getTime();
+                    const hoursDiff = taskPlannedDateFormatted.getHours() - systemDate.getHours();
 
-                    if (diff > 0) {
+                    if (hoursDiff > 1) {
                         return (
-                            <Decrement entry={diff} />
+                            <TimeComponent
+                                remaining={hoursDiff}
+                                target={t("[id]_hours", { many: hoursDiff > 1 ? "s" : "" })}
+                            />
                         );
                     }
                     else {
-                        return null;
+                        const diff = taskPlannedDateFormatted.getTime() - systemDate.getTime();
+
+                        if (diff > 0) {
+                            return (
+                                <Decrement entry={diff} />
+                            );
+                        }
+                        else {
+                            return null;
+                        }
                     }
                 }
             }
@@ -441,10 +445,10 @@ export default function TaskPage() {
     }, []);
 
     const handleMarkDone = useCallback(async () => {
-        if (loading || !task) return;
+        if (loading || !task || !user) return;
         try {
             setLoading(true);
-            await markTasksDone([task.idTask]);
+            await markTasksDone(user.idUser, [task.idTask]);
             await cancelScheduledNotificationAsync(task.notificationId);
             await dismissNotificationAsync(task.notificationId);
             setTask(prev => {
@@ -464,7 +468,7 @@ export default function TaskPage() {
             setLoading(false);
             setToast(t("sqlite_error"), "error", 5000);
         }
-    }, [loading, setToast, i18n.language]);
+    }, [loading, setToast, i18n.language, user]);
 
     useEffect(() => {
         const onChange = () => {
@@ -481,12 +485,12 @@ export default function TaskPage() {
     }, []);
 
     const handleArchiveTask = useCallback(async () => {
-        if (loading || !task || task.type != "task" || task.archived) return;
+        if (loading || !task || task.type != "task" || task.archived || !user) return;
         setLoading(true);
         contextMenuActive.value = false;
 
         try {
-            await toggleArchiveTasks([task.idTask], true);
+            await toggleArchiveTasks(user.idUser, [task.idTask], true);
             setToast(t("[id]_archived"), "success");
             await cancelScheduledNotificationAsync(task.notificationId);
             await dismissNotificationAsync(task.notificationId);
@@ -502,10 +506,10 @@ export default function TaskPage() {
             console.log(e);
             setToast(t("sqlite_error"), "error");
         }
-    }, [loading, setToast, i18n.language, task]);
+    }, [loading, setToast, i18n.language, task, user]);
 
     const handleDeleteTask = useCallback(async (init: boolean = true) => {
-        if ((loading && init) || !task) return;
+        if ((loading && init) || !task || !user) return;
         setLoading(true);
 
         if (init) {
@@ -525,7 +529,7 @@ export default function TaskPage() {
         }
 
         try {
-            await deleteTasks([task.idTask]);
+            await deleteTasks(user.idUser, [task.idTask]);
             if (router.canGoBack()) {
                 router.back();
             }
@@ -543,7 +547,37 @@ export default function TaskPage() {
             console.log(e);
             setToast(t("sqlite_error"), "error");
         }
-    }, [loading, setToast, setDismiss, i18n.language, task]);
+    }, [loading, setToast, setDismiss, i18n.language, task, user]);
+
+    const handleDeleteTaskUnsafe = useCallback(async () => {
+        if (loading || !task || !user) return;
+
+        contextMenuActive.value = false;
+
+        try {
+            setLoading(true);
+
+            await deleteTasks(user.idUser, [task.idTask]);
+
+            if (router.canGoBack()) {
+                router.back();
+            }
+            else {
+                router.navigate({
+                    pathname: "/(protected)/(tabs)",
+                });
+            }
+            if (task.type == "task") emitter.emit(TASKS_CHANGED);
+            else emitter.emit(EVENTS_CHANGED);
+        }
+        catch (e) {
+            console.log(e);
+            setToast(t("sqlite_error"), "error");
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [loading, setToast, setDismiss, i18n.language, task, user]);
 
     useEffect(() => {
         const { remove } = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -808,7 +842,14 @@ export default function TaskPage() {
 
                             <PressableAnimated
                                 scale={.95}
-                                onPress={() => handleDeleteTask()}
+                                onPress={() => {
+                                    if (!setting) return;
+
+                                    if (setting.confirmBeforeDelete) {
+                                        handleDeleteTask();
+                                    }
+                                    else handleDeleteTaskUnsafe();
+                                }}
                                 className="w-full flex flex-row items-center gap-2"
                             >
                                 <View className="w-[20%]">

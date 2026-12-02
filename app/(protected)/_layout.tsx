@@ -1,6 +1,7 @@
 import { BACKGROUND_TASK_MANAGEMENT, NOTIFICATION_BACKGROUND_MANAGEMENT } from "@/config/task-manager";
 import { EVENTS_CHANGED, LOCK, TASKS_CHANGED, UNLOCK } from "@/constants/emitters";
 import { DELETE_CATEGORY, EVENT_REMINDER_CATEGORY, MARK_DONE_CATEGORY, REMINDER_CHANNEL, SNOOZE_CATEGORY, SYNC_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
+import { useAuth } from "@/hooks/auth-provider";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { SettingsProvider } from "@/hooks/settings/use-settings-data";
@@ -22,11 +23,12 @@ const CONFIG: Notification.NotificationChannelInput = {
 
 export default function ProtectedLayout() {
     const { t, i18n } = useTranslation();
-    const { updateTaskNotification, deleteTasks, markTasksDone } = useTasks();
+    const { updateTaskNotificationId, deleteTasks, markTasksDone } = useTasks();
     const router = useRouter();
     const { localAuth } = useLocalAuth();
     const pathname = usePathname();
     const locked = useRef<boolean>(false);
+    const { auth } = useAuth();
 
     const setupNotifications = useCallback(async () => {
         await Notification.setNotificationCategoryAsync(TASK_REMINDER_CATEGORY, [
@@ -110,6 +112,7 @@ export default function ProtectedLayout() {
     }, [setupNotifications]);
 
     const onNotificationResponseReceived = useCallback(async (response: Notification.NotificationResponse) => {
+        if (!auth) return;
         const notificationId = response.notification.request.identifier;
         const notification = response.notification.request;
         const action = response.actionIdentifier;
@@ -139,14 +142,14 @@ export default function ProtectedLayout() {
                     },
                 });
 
-                await updateTaskNotification(taskId, notificationId, taskType);
+                await updateTaskNotificationId(taskId, notificationId, taskType);
             }
             else if (action == MARK_DONE_CATEGORY && taskType == "task") {
-                await markTasksDone([taskId]);
+                await markTasksDone(auth.user.id, [taskId]);
                 emitter.emit(TASKS_CHANGED);
             }
             else if (action == DELETE_CATEGORY) {
-                await deleteTasks([taskId]);
+                await deleteTasks(auth.user.id, [taskId]);
                 if (taskType == "task") emitter.emit(TASKS_CHANGED);
                 else emitter.emit(EVENTS_CHANGED);
             }
@@ -159,7 +162,7 @@ export default function ProtectedLayout() {
                 });
             }
         }
-    }, []);
+    }, [auth]);
 
     const handleLastNotification = useCallback(async () => {
         const response = Notification.getLastNotificationResponse();

@@ -184,6 +184,8 @@ export default function CreateFolderPager() {
     const { height: screenHeight } = useWindowDimensions();
     const { auth } = useAuth();
 
+    const changed = useMemo(() => inputsValues.title != initialInputValues.title, [inputsValues.title]);
+
     const selectMap = useMemo(() => {
         return (
             new Map(
@@ -347,7 +349,7 @@ export default function CreateFolderPager() {
     }, []);
 
     const handleSubmit = useCallback(async () => {
-        if (loading || !auth) return;
+        if (loading || !auth || (paramAction && !changed)) return;
         if (inputsValues.title.trim().length == 0) {
             inputRef.current?.focus();
             return;
@@ -388,7 +390,7 @@ export default function CreateFolderPager() {
             setToast(t("sqlite_error"), "error");
             console.log(e);
         }
-    }, [loading, inputsValues, auth]);
+    }, [loading, inputsValues, auth, changed]);
 
     return (
         <Container centerX>
@@ -570,12 +572,12 @@ export default function CreateFolderPager() {
                 }
 
                 <PressableAnimated
-                    disabled={loading}
+                    disabled={loading || (paramAction && !changed)}
                     scale={.95}
-                    onPress={() => handleSubmit()}
+                    onPress={handleSubmit}
                     className={clsx(
                         "w-[200px] h-[50px] flex flex-row justify-center items-center bg-emerald-500 px-3 rounded-2xl mt-10",
-                        loading && "opacity-60",
+                        (loading || (paramAction && !changed)) && "opacity-60",
                     )}
                 >
                     {

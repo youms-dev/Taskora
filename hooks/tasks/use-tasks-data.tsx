@@ -146,7 +146,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksSelected([]);
 
         try {
-            await toggleArchiveTasks([...selected.map(t => t.idTask)], true);
+            await toggleArchiveTasks(user.idUser, [...selected.map(t => t.idTask)], true);
 
             await Promise.all(selected.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
@@ -175,7 +175,7 @@ export const useTasksData = (user: UserType | null) => {
     }, [tasksSelected, tasksCount, i18n.language, setToast, handleGetTasks, user]);
 
     const handleArchiveTask = useCallback(async (task: TaskType) => {
-        if (loadingRef.current) return;
+        if (loadingRef.current || !user) return;
 
         setLoading(true);
         loadingRef.current = true;
@@ -185,7 +185,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksCount(prev => prev - 1);
 
         try {
-            await toggleArchiveTasks([task.idTask], true);
+            await toggleArchiveTasks(user.idUser, [task.idTask], true);
             await cancelScheduledNotificationAsync(task.notificationId);
             await dismissNotificationAsync(task.notificationId);
 
@@ -209,10 +209,10 @@ export const useTasksData = (user: UserType | null) => {
             loadingRef.current = false;
             tasksTmp.current = [];
         }
-    }, [tasksCount, i18n.language, setToast, handleGetTasks]);
+    }, [tasksCount, i18n.language, setToast, handleGetTasks, user]);
 
     const handleDeleteTasks = useCallback(async (init: boolean = true, data: TaskType[] | null = null) => {
-        if (loadingRef.current && !data) return;
+        if ((loadingRef.current && !data) || !user) return;
 
         if (init) {
             const select = [...tasksSelected];
@@ -249,7 +249,7 @@ export const useTasksData = (user: UserType | null) => {
         }
 
         try {
-            await deleteTasks([...data.map(t => t.idTask)]);
+            await deleteTasks(user.idUser, [...data.map(t => t.idTask)]);
             await Promise.all(data.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
                 await dismissNotificationAsync(task.notificationId);
@@ -272,10 +272,10 @@ export const useTasksData = (user: UserType | null) => {
             loadingRef.current = false;
             tasksTmp.current = [];
         }
-    }, [tasksSelected, tasksCount, i18n.language, setDismiss, setToast, handleGetTasks]);
+    }, [tasksSelected, tasksCount, i18n.language, setDismiss, setToast, handleGetTasks, user]);
 
     const handleDeleteTasksUnsafe = useCallback(async (task: TaskType | null = null) => {
-        if (loadingRef.current) return;
+        if (loadingRef.current || !user) return;
 
         const selected = task ? [task] : [...tasksSelected];
 
@@ -294,7 +294,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksCount(prev => prev - selected.length);
 
         try {
-            await deleteTasks([...selected.map(t => t.idTask)]);
+            await deleteTasks(user.idUser, [...selected.map(t => t.idTask)]);
             await Promise.all(selected.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
                 await dismissNotificationAsync(task.notificationId);
@@ -320,7 +320,7 @@ export const useTasksData = (user: UserType | null) => {
     }, [tasksSelected, tasksCount, i18n.language, setToast, handleGetTasks]);
 
     const handleDeleteTask = useCallback(async (task: TaskType, init: boolean = true, data: TaskType | null = null) => {
-        if (loadingRef.current && !data) return;
+        if ((loadingRef.current && !data) || !user) return;
 
         tasksTmp.current = [...tasksRef.current];
 
@@ -353,7 +353,7 @@ export const useTasksData = (user: UserType | null) => {
         }
 
         try {
-            await deleteTasks([data.idTask]);
+            await deleteTasks(user.idUser, [data.idTask]);
             await cancelScheduledNotificationAsync(data.notificationId);
             await dismissNotificationAsync(data.notificationId);
 
@@ -373,10 +373,10 @@ export const useTasksData = (user: UserType | null) => {
             tasksTmp.current = [];
             deleting.current = false;
         }
-    }, [tasksCount, i18n.language, setDismiss, setToast, handleGetTasks]);
+    }, [tasksCount, i18n.language, setDismiss, setToast, handleGetTasks, user]);
 
     const handleMoveTasks = useCallback(async (folder: FolderType["idFolder"] | null) => {
-        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0) return;
+        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0 || !user) return;
 
         setLoading(true);
         loadingRef.current = true;
@@ -386,7 +386,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksSelected([]);
 
         try {
-            await moveTasks(selected.map(t => t.idTask), folder);
+            await moveTasks(user.idUser, selected.map(t => t.idTask), folder);
             loadingRef.current = false;
             handleGetTasks(true);
         }
@@ -397,10 +397,10 @@ export const useTasksData = (user: UserType | null) => {
             loadingRef.current = false;
             setLoading(false);
         }
-    }, [tasksSelected, i18n.language, setToast, handleGetTasks]);
+    }, [tasksSelected, i18n.language, setToast, handleGetTasks, user]);
 
     const handleTogglePinTasks = useCallback(async (pin: boolean) => {
-        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0) return;
+        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0 || !user) return;
 
         setLoading(true);
         loadingRef.current = true;
@@ -410,7 +410,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksSelected([]);
 
         try {
-            await togglePinTask(selected.map(t => t.idTask), pin);
+            await togglePinTask(user.idUser, selected.map(t => t.idTask), pin);
 
             if (pin) {
                 setTasks(prev => [
@@ -444,7 +444,7 @@ export const useTasksData = (user: UserType | null) => {
     }, [tasksSelected, i18n.language, setToast]);
 
     const handleMarkDone = useCallback(async () => {
-        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0) return;
+        if (loadingRef.current || !selectMap.current || selectMap.current.size == 0 || !user) return;
         const selected = [...tasksSelected];
         const notDoneTask = selected.some(t => !t.done);
 
@@ -456,7 +456,7 @@ export const useTasksData = (user: UserType | null) => {
         setTasksSelected([]);
 
         try {
-            await markTasksDone(selected.map(t => t.idTask));
+            await markTasksDone(user.idUser, selected.map(t => t.idTask));
             await Promise.all(selected.map(async (task) => {
                 await cancelScheduledNotificationAsync(task.notificationId);
                 await dismissNotificationAsync(task.notificationId);
@@ -472,7 +472,7 @@ export const useTasksData = (user: UserType | null) => {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [tasksSelected, i18n.language, setToast, handleGetTasks]);
+    }, [tasksSelected, i18n.language, setToast, handleGetTasks, user]);
 
     const handleDeleteFolder = useCallback(async (init: boolean = true, entry: FolderType) => {
         if ((loadingRef.current && init) || !user) return;
