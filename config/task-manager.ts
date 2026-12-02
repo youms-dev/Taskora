@@ -132,11 +132,11 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         result = pushResult;
     }
 
-    // const pullResult = await pullData(auth, db);
+    const pullResult = await pullData(auth, db);
 
-    // if (pullResult == "error") {
-    //     result = pullResult;
-    // }
+    if (pullResult == "error") {
+        result = pullResult;
+    }
 
     console.log("\n\n\n\n");
     console.log("All done.");
