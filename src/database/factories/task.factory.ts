@@ -30,7 +30,7 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
         task.content = n > .2 ? faker.lorem.sentences() : undefined;
         task.startAt = (new Date).getTime() + (1000 * 60 * 20);
         task.endAt = new Date(task.startAt + (1000 * 60 * 60 * 2));
-        task.remindBefore = 30;
+        task.remindBefore = 5;
         task.type = TaskType.EVENT;
     }
 
