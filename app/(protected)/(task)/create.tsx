@@ -405,12 +405,11 @@ export default function CreateTaskPage() {
                 scheduleDate = new Date(startAt.getTime() - (60_000 * inputsValues.remindBefore));
             }
 
-            // if (
-            //     !inputsValues.archive
-            //     &&
-            //     scheduleDate.getTime() > Date.now()
-            // ) {
-            if (true) {
+            if (
+                !inputsValues.archive
+                &&
+                scheduleDate.getTime() > Date.now()
+            ) {
                 notificationId = await Notification.scheduleNotificationAsync({
                     content: {
                         title: inputsValues.title,
@@ -426,8 +425,8 @@ export default function CreateTaskPage() {
                     },
                     trigger: {
                         channelId: `${REMINDER_CHANNEL}${sound ? sound.split(".").shift()?.toLowerCase() : "sound02"}`,
-                        // type: Notification.SchedulableTriggerInputTypes.DATE,
-                        // date: scheduleDate,
+                        type: Notification.SchedulableTriggerInputTypes.DATE,
+                        date: scheduleDate,
                     },
                 });
             }

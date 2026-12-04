@@ -1,6 +1,6 @@
 {
   "name": "front-end",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "version": "0.0",
   "scripts": {
     "start": "expo start",

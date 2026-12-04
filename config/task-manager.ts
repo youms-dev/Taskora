@@ -143,6 +143,23 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
     return BackgroundTask.BackgroundTaskResult.Success;
 });
 
+export async function registerBackgroundTasks() {
+    const isNotificationsTaskRegistered = await TaskManager.isTaskRegisteredAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
+    const isBackgroundTaskRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_MANAGEMENT);
+
+    if (!isNotificationsTaskRegistered) {
+        await Notification.registerTaskAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
+    }
+
+    if (!isBackgroundTaskRegistered) {
+        await BackgroundTask.registerTaskAsync(BACKGROUND_TASK_MANAGEMENT, {
+            minimumInterval: 15,
+        });
+    }
+}
+
+registerBackgroundTasks()
+
 export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force: boolean = false): Promise<"error" | "success"> {
     try {
 

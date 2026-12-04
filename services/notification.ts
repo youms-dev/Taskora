@@ -12,11 +12,21 @@ export async function backgroundUpdateTaskNotification(id: TaskType["idTask"], n
         useNewConnection: true,
     });
 
+    console.log("Update");
+
     try {
-        await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ? AND type = ?", [notification, id, type]);
-    }
-    catch (e) {
-        console.log("Background update task error :", e);
+        await db.runAsync(`
+            UPDATE task 
+            SET notification_id = ? 
+            WHERE id_task = ? 
+            AND type = ?
+            `,
+            [
+                notification,
+                id,
+                type
+            ]
+        );
     }
     finally {
         await db.closeAsync();
@@ -27,6 +37,8 @@ export async function backgroundMarkTaskDone(id: TaskType["idTask"]) {
     const db = await openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
+
+    console.log("Mark done");
 
     try {
         const auth = await SecureStore.getItemAsync(AUTH_STORE);
@@ -71,7 +83,6 @@ export async function backgroundMarkTaskDone(id: TaskType["idTask"]) {
                 ]
             );
         });
-
     }
     catch (e) {
         console.log("Background mark task done error :", e);
@@ -86,6 +97,8 @@ export async function backgroundDeleteTask(id: TaskType["idTask"], type: TaskTyp
         useNewConnection: true,
     });
 
+    console.log("Delete");
+
     try {
         const auth = await SecureStore.getItemAsync(AUTH_STORE);
         let authData: AuthType | null = null;
@@ -97,7 +110,16 @@ export async function backgroundDeleteTask(id: TaskType["idTask"], type: TaskTyp
         if (!authData) return;
 
         await db.withTransactionAsync(async () => {
-            await db.runAsync("DELETE FROM task WHERE id_task = ? AND type = ?", [id, type]);
+            await db.runAsync(`
+                DELETE FROM task 
+                WHERE id_task = ? 
+                AND type = ?
+                `,
+                [
+                    id,
+                    type
+                ]
+            );
 
             await db.runAsync(`
                 DELETE FROM sync_queue 
@@ -129,9 +151,6 @@ export async function backgroundDeleteTask(id: TaskType["idTask"], type: TaskTyp
                 ]
             );
         });
-    }
-    catch (e) {
-        console.log("Background delete task error :", e);
     }
     finally {
         await db.closeAsync();

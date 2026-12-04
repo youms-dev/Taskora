@@ -1,4 +1,3 @@
-import { BACKGROUND_TASK_MANAGEMENT, NOTIFICATION_BACKGROUND_MANAGEMENT } from "@/config/task-manager";
 import { EVENTS_CHANGED, LOCK, TASKS_CHANGED, UNLOCK } from "@/constants/emitters";
 import { DELETE_CATEGORY, EVENT_REMINDER_CATEGORY, MARK_DONE_CATEGORY, REMINDER_CHANNEL, SNOOZE_CATEGORY, SYNC_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { useAuth } from "@/hooks/auth-provider";
@@ -7,10 +6,8 @@ import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { SettingsProvider } from "@/hooks/settings/use-settings-data";
 import { UpdatesProvider } from "@/hooks/use-updates";
 import { emitter } from "@/lib/event-emitter";
-import * as BackgroundTask from "expo-background-task";
 import * as Notification from "expo-notifications";
 import { Stack, usePathname, useRouter } from "expo-router";
-import * as TaskManager from "expo-task-manager";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
@@ -181,25 +178,6 @@ export default function ProtectedLayout() {
         handleLastNotification();
 
         return () => remove();
-    }, []);
-
-    const handleRegisterTasks = useCallback(async () => {
-        const isNotificationsTaskRegistered = await TaskManager.isTaskRegisteredAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
-        const isBackgroundTaskRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_MANAGEMENT);
-
-        if (!isNotificationsTaskRegistered) {
-            await Notification.registerTaskAsync(NOTIFICATION_BACKGROUND_MANAGEMENT);
-        }
-
-        if (!isBackgroundTaskRegistered) {
-            await BackgroundTask.registerTaskAsync(BACKGROUND_TASK_MANAGEMENT, {
-                minimumInterval: 15,
-            });
-        }
-    }, []);
-
-    useEffect(() => {
-        handleRegisterTasks();
     }, []);
 
     const onLock = useCallback(async () => {
