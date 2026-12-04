@@ -36,6 +36,7 @@ async function setNotification(entry: Pick<TaskType, "idTask" | "title" | "conte
             body: entry.content,
             sound: sound ? sound.fileName : "sound02.wav",
             categoryIdentifier: type == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
+            autoDismiss: true,
             data: {
                 taskId: entry.idTask,
                 taskType: type,

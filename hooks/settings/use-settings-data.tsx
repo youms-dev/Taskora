@@ -80,6 +80,7 @@ export const SettingsProvider = ({ children }: Props) => {
                 body: entry.content,
                 sound: soundFormatted ? soundFormatted.fileName : "sound02.wav",
                 categoryIdentifier: type == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
+                autoDismiss: true,
                 data: {
                     taskId: entry.idTask,
                     taskType: type,

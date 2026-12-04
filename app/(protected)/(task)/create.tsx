@@ -405,17 +405,19 @@ export default function CreateTaskPage() {
                 scheduleDate = new Date(startAt.getTime() - (60_000 * inputsValues.remindBefore));
             }
 
-            if (
-                !inputsValues.archive
-                &&
-                scheduleDate.getTime() > Date.now()
-            ) {
+            // if (
+            //     !inputsValues.archive
+            //     &&
+            //     scheduleDate.getTime() > Date.now()
+            // ) {
+            if (true) {
                 notificationId = await Notification.scheduleNotificationAsync({
                     content: {
                         title: inputsValues.title,
                         subtitle: `(${target == "task" ? t("create_section_1_item_1") : t("create_section_1_item_2")})`,
                         body: inputsValues.desc ?? null,
                         sound: sound ? sound : "sound02.wav",
+                        autoDismiss: true,
                         categoryIdentifier: target == "task" ? TASK_REMINDER_CATEGORY : EVENT_REMINDER_CATEGORY,
                         data: {
                             taskId: paramTask && paramAction == "edit" ? paramTask.idTask : taskId,
@@ -424,8 +426,8 @@ export default function CreateTaskPage() {
                     },
                     trigger: {
                         channelId: `${REMINDER_CHANNEL}${sound ? sound.split(".").shift()?.toLowerCase() : "sound02"}`,
-                        type: Notification.SchedulableTriggerInputTypes.DATE,
-                        date: scheduleDate,
+                        // type: Notification.SchedulableTriggerInputTypes.DATE,
+                        // date: scheduleDate,
                     },
                 });
             }
