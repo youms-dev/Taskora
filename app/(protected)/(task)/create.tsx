@@ -504,11 +504,9 @@ export default function CreateTaskPage() {
                     pathname: "/(protected)/(tabs)",
                 });
             }
-            console.log("Schedule for :", notificationId, scheduleDate.toLocaleString());
         }
         catch (e) {
             setToast(t("sqlite_error"), "error");
-            console.log(e);
             await Notification.cancelScheduledNotificationAsync(notificationId);
             await Notification.dismissNotificationAsync(notificationId);
         }

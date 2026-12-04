@@ -110,7 +110,6 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
         catch (e) {
             onRefresh(true);
             setLoading(false);
-            console.log(e);
         }
     }, [task, onRefresh, loading, user]);
 
@@ -142,7 +141,6 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
                     },
                 });
                 await updateTaskNotificationId(task.idTask, notificationId, "task");
-                console.log("New Schedule :", notificationId);
             }
             setLoading(false);
             setToast(t("archives_unarchive_tasks"), "default", 2000);
@@ -152,7 +150,6 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
         catch (e) {
             onRefresh(true);
             setLoading(false);
-            console.log(e);
         }
     }, [onUnArchive, task, loading, onRefresh, sound, user]);
 
@@ -566,9 +563,6 @@ export default function Archives() {
             if (refresh) setTasks(data);
             else setTasks(prev => [...prev, ...data.filter(t => !prev.find(e => e.idTask == t.idTask))]);
         }
-        catch (e) {
-            console.log(e);
-        }
         finally {
             loadingRef.current = false;
             setLoading(false);
@@ -584,9 +578,7 @@ export default function Archives() {
 
             setCount(data);
         }
-        catch (e) {
-            console.log(e);
-        }
+        catch { }
     }
 
     const taskSelectedAnimation = useAnimatedStyle(() => ({
@@ -680,7 +672,6 @@ export default function Archives() {
             setToast(t("archives_unarchive_tasks", { many: tab.length > 1 ? "s" : "" }));
         }
         catch (e) {
-            console.log(e);
             setCount(prev => prev + tab.length);
             setProcessing(false);
             handleGetTasks(true);
@@ -722,7 +713,6 @@ export default function Archives() {
             handleGetTasks(true);
         }
         catch (e) {
-            console.log(e);
             if (tasksTmp.current.length > 0) setTasks(tasksTmp.current);
             tasksTmp.current = [];
             setCount(prev => prev + tab.length);

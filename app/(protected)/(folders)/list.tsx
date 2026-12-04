@@ -238,7 +238,6 @@ export default function FolderList() {
         catch (e) {
             setLoading(false);
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
     }, [loading, i18n.language, folders.length, user]);
 
@@ -250,9 +249,7 @@ export default function FolderList() {
 
             setFoldersCount(data);
         }
-        catch (e) {
-            console.log(e);
-        }
+        catch { }
     }, [loading, i18n.language, folders.length, user]);
 
     const onEndReached = useCallback(async () => {
@@ -514,7 +511,6 @@ export default function FolderList() {
             foldersTmp.current = [];
             setLoading(false);
             deleteLoading.current = false;
-            console.log(e);
         }
     }, [selected, folders, i18n.language, setDismiss, setToast, selectMap, folderSelected, auth]);
 
@@ -553,7 +549,6 @@ export default function FolderList() {
             foldersTmp.current.length > 0 && setFolders([...foldersTmp.current]);
             setFoldersCount(prev => prev + data.length);
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
         finally {
             foldersTmp.current = [];

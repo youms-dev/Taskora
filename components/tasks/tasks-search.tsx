@@ -292,7 +292,6 @@ export const TasksSearch = memo(({ context }: Props) => {
             }
             catch (e) {
                 setLoading(false);
-                console.log(e);
             }
         }, 100);
     }, [tasksMap, user]);

@@ -59,9 +59,6 @@ export const SettingsProvider = ({ children }: Props) => {
             setSetting(data);
             data.language != i18n.language && i18n.changeLanguage(data.language ?? "en");
         }
-        catch (e) {
-            console.log(e);
-        }
         finally {
             setLoading(false);
         }

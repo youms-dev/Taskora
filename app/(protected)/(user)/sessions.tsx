@@ -312,7 +312,6 @@ export default function SessionsPage() {
             setSessions(data);
         }
         catch (e) {
-            console.log(e);
             setToast(t("sqlite_error"), "error");
         }
         finally {

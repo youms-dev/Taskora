@@ -279,7 +279,6 @@ export const CalendarSearch = memo(({ active }: Props) => {
             }
             catch (e) {
                 setLoading(false);
-                console.log(e);
             }
         }, 100);
     }, [tasksMap, user]);

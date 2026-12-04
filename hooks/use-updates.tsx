@@ -49,7 +49,6 @@ export const UpdatesProvider = memo(({ children }: Props) => {
             }
         }
         catch (e) {
-            console.log("Updates error :", e);
             trigger && setToast(t("error"), "error", 5000);
         }
         finally {

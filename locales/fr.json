@@ -43,7 +43,7 @@
     "settings_2FA": "Authentification à deux facteurs",
     "settings_2FA_description": "Ajoutez une couche de sécurité à votre compte en activant la vérification à deux étapes lors de la connexion à votre compte",
     "settings_other": "Autre",
-    "settings_policy": "Politique de confidentialité",
+    "settings_terms_policy": "Politique et conditions d'utilisation",
     "settings_sound": "Sonnerie pour les rappels",
     "settings_default_sound": "Son système",
     "settings_check_updates": "Vérifier les mises à jour",

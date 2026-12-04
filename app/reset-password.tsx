@@ -289,7 +289,6 @@ export default function ResetPassword() {
             }
         }
         catch (e) {
-            console.log(e);
             const { status } = e as ApiError;
 
             if (status == 429) {

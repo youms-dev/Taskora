@@ -15,10 +15,42 @@ export const useTasks = () => {
             let result: SQLiteTaskType[] = [];
 
             if (archived != null) {
-                result = await db.getAllAsync("SELECT * FROM task WHERE archived = ? AND type = ? AND id_user = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?", [archived ? 1 : 0, type, idUser, limit, offset]);
+                result = await db.getAllAsync(`
+                    SELECT * 
+                    FROM task 
+                    WHERE archived = ? 
+                    AND type = ? 
+                    AND id_user = ? 
+                    ORDER BY updated_at DESC
+                    LIMIT ? 
+                    OFFSET ?
+                    `,
+                    [
+                        archived ? 1 : 0,
+                        type,
+                        idUser,
+                        limit,
+                        offset,
+                    ]
+                );
             }
             else {
-                result = await db.getAllAsync("SELECT * FROM task WHERE type = ? AND id_user = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?", [type, idUser, limit, offset]);
+                result = await db.getAllAsync(`
+                    SELECT * 
+                    FROM task 
+                    WHERE type = ? 
+                    AND id_user = ? 
+                    ORDER BY updated_at DESC, pinned DESC 
+                    LIMIT ? 
+                    OFFSET ?
+                    `,
+                    [
+                        type,
+                        idUser,
+                        limit,
+                        offset,
+                    ]
+                );
             }
 
             const dataParsed: TaskType[] = result.length > 0 ?

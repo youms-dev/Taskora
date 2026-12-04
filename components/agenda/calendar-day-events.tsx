@@ -556,7 +556,6 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
             setLoading(false);
             eventsTmp.current = [];
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
     }, [setToast, setDismiss, i18n.language, selected, events, eventsCount, user, handleGetEvents]);
 
@@ -589,7 +588,6 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
             }
         }
         catch (e) {
-            console.log(e);
             if (eventsTmp.current.length > 0) {
                 setEvents(() => {
                     setEventsCount(prev => prev + 1);

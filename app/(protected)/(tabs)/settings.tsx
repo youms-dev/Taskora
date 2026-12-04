@@ -28,7 +28,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedProps, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -751,9 +751,10 @@ export default function Settings() {
 
                         <View className="w-full flex items-center gap-8 dark:bg-white/10 bg-white/80 p-5 rounded-2xl">
 
-                            {/* Policy */}
+                            {/* Terms & Policy */}
 
                             <Pressable
+                                onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}
                                 className="flex self-start flex-row items-center gap-5"
                             >
                                 <View>
@@ -766,7 +767,7 @@ export default function Settings() {
 
                                 <View className="max-w-[85%]">
                                     <TextAnimated className="text-lg">
-                                        {t("settings_policy")}
+                                        {t("settings_terms_policy")}
                                     </TextAnimated>
                                 </View>
                             </Pressable>

@@ -43,7 +43,7 @@
     "settings_2FA": "Two-Factor Authentication",
     "settings_2FA_description": "Add a layer of security to your account by enabling two-factor authentication when logging in",
     "settings_other": "Other",
-    "settings_policy": "Privacy Policy",
+    "settings_terms_policy": "Terms of Service and Privacy Policy",
     "settings_sound": "Sound for reminders",
     "settings_default_sound": "System sound",
     "settings_check_updates": "Check for updates",

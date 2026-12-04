@@ -199,7 +199,6 @@ export const useTasksData = (user: UserType | null) => {
             }
         }
         catch (e) {
-            console.log(e);
             tasksTmp.current.length > 0 && setTasks([...tasksTmp.current]);
             setTasksCount(prev => prev + 1);
             setToast(t("sqlite_error"), "error");

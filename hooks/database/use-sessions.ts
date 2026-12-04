@@ -54,7 +54,6 @@ export const useSessions = () => {
             return true;
         }
         catch (e) {
-            console.log("error :", e);
             throw e;
         }
     }
@@ -72,7 +71,6 @@ export const useSessions = () => {
             return true;
         }
         catch (e) {
-            console.log("error :", e);
             throw e;
         }
     }

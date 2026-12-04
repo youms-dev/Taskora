@@ -503,7 +503,6 @@ export default function TaskPage() {
         }
         catch (e) {
             setLoading(false);
-            console.log(e);
             setToast(t("sqlite_error"), "error");
         }
     }, [loading, setToast, i18n.language, task, user]);
@@ -544,7 +543,6 @@ export default function TaskPage() {
         }
         catch (e) {
             setLoading(false);
-            console.log(e);
             setToast(t("sqlite_error"), "error");
         }
     }, [loading, setToast, setDismiss, i18n.language, task, user]);
@@ -571,7 +569,6 @@ export default function TaskPage() {
             else emitter.emit(EVENTS_CHANGED);
         }
         catch (e) {
-            console.log(e);
             setToast(t("sqlite_error"), "error");
         }
         finally {

@@ -88,18 +88,13 @@ TaskManager.defineTask<NotificationTaskPayload>(NOTIFICATION_BACKGROUND_MANAGEME
 });
 
 TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
-    console.log("\n\n\n\n");
-    console.log("Background task ...");
-
     if (error) {
-        console.log("Error background task");
         return BackgroundTask.BackgroundTaskResult.Failed;
     }
 
     const authData = await SecureStore.getItemAsync(AUTH_STORE);
 
     if (!authData) {
-        console.log("No auth user found!");
         return BackgroundTask.BackgroundTaskResult.Success;
     }
 
@@ -137,9 +132,6 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
     if (pullResult == "error") {
         result = pullResult;
     }
-
-    console.log("\n\n\n\n");
-    console.log("All done.");
 
     await db.closeAsync();
 
@@ -185,7 +177,6 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         await pullSessions(db, sessions.filter(s => s.idDevice != idDevice));
 
         if (!setting.autoSync && !force) {
-            console.log("Synchronization not allowed!");
             return "success";
         }
 
@@ -275,7 +266,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         // Cursor
 
         const data: { sync_cursor: number } | null = await db.getFirstAsync(`
-                SELECT sync_cursor
+            SELECT sync_cursor
                 FROM session
                 WHERE id_device = ?
                 AND id_user = ?
@@ -338,7 +329,6 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
         }
 
         if (!setting || !setting.auto_sync) {
-            console.log("Synchronization not allowed!");
             return "success";
         }
 

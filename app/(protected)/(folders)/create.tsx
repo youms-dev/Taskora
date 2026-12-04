@@ -318,7 +318,6 @@ export default function CreateFolderPager() {
         catch (e) {
             setLoading(false);
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
     }, [i18n.language, tasks.length, loading, auth]);
 
@@ -332,7 +331,6 @@ export default function CreateFolderPager() {
         }
         catch (e) {
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
     }, [i18n.language, tasks.length, auth]);
 
@@ -388,7 +386,6 @@ export default function CreateFolderPager() {
         catch (e) {
             setLoading(false);
             setToast(t("sqlite_error"), "error");
-            console.log(e);
         }
     }, [loading, inputsValues, auth, changed]);
 

@@ -149,7 +149,6 @@ export default function Login() {
     catch (e) {
       const { status } = e as ApiError;
 
-      console.log(e);
       if (status == 429) {
         setToast(t("login_429"), "error", 5000);
       }
@@ -304,7 +303,6 @@ export default function Login() {
     catch (e) {
       const { status } = e as ApiError;
 
-      console.log(e);
       if (status == 429) {
         set_2fa(false);
         setInputsValues(prev => ({
