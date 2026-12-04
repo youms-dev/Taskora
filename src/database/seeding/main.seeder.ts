@@ -52,7 +52,7 @@ export class MainSeeder implements Seeder {
                 return;
             }
 
-            await Promise.all(Array(50).fill(0).map(async (_, i) => {
+            await Promise.all(Array(5).fill(0).map(async (_, i) => {
                 const folder = await folderFactory.save({
                     user,
                 });
@@ -67,7 +67,7 @@ export class MainSeeder implements Seeder {
                     });
             }));
 
-            await Promise.all(Array(200).fill(0).map(async (_, i) => {
+            await Promise.all(Array(20).fill(0).map(async (_, i) => {
                 const task = await taskFactory.save({
                     user,
                     pinned: i <= 2,

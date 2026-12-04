@@ -7,32 +7,46 @@ export const TaskFactory = setSeederFactory(Task, (faker: Faker) => {
     const task = new Task();
     const nb = Math.random();
     let pinned = 0;
+    // const startAt = (new Date).getTime() + (1000 * 60 * 10);
+    const startAt = (new Date).getTime() + (1000 * 60 * 5);
 
     task.idTask = createId();
 
-    if (nb > .6) {
-        const n = Math.random();
+    // if (nb > .6) {
+    //     const n = Math.random();
 
-        task.title = n > .2 ? faker.lorem.sentence({ min: 2, max: 10 }) : undefined;
-        task.content = faker.lorem.sentences();
-        task.pinned = pinned < 3 ? true : false;
-        task.archived = false;
-        task.done = false;
-        task.startAt = (new Date).getTime() + (1000 * 60 * 20);
-        task.type = TaskType.TASK;
+    //     task.title = n > .2 ? faker.lorem.sentence({ min: 2, max: 10 }) : undefined;
+    //     task.content = faker.lorem.sentences();
+    //     task.pinned = pinned < 3 ? true : false;
+    //     task.archived = n >= .6;
+    //     task.done = false;
+    //     task.startAt = startAt;
+    //     task.type = TaskType.TASK;
 
-        pinned < 3 && pinned++;
-    }
-    else {
-        const n = Math.random();
+    //     pinned < 3 && pinned++;
+    // }
+    // else {
+    //     const n = Math.random();
 
-        task.title = faker.lorem.sentence({ min: 2, max: 10 });
-        task.content = n > .2 ? faker.lorem.sentences() : undefined;
-        task.startAt = (new Date).getTime() + (1000 * 60 * 20);
-        task.endAt = new Date(task.startAt + (1000 * 60 * 60 * 2));
-        task.remindBefore = 5;
-        task.type = TaskType.EVENT;
-    }
+    //     task.title = faker.lorem.sentence({ min: 2, max: 10 });
+    //     task.content = n > .2 ? faker.lorem.sentences() : undefined;
+    //     task.startAt = startAt;
+    //     task.endAt = new Date(task.startAt + (1000 * 60 * 60 * 2));
+    //     task.remindBefore = 5;
+    //     task.type = TaskType.EVENT;
+    // }
+
+    const n = Math.random();
+
+    task.title = n > .2 ? faker.lorem.sentence({ min: 2, max: 10 }) : undefined;
+    task.content = faker.lorem.sentences();
+    task.pinned = pinned < 3 ? true : false;
+    task.archived = n >= .8;
+    task.done = false;
+    task.startAt = startAt;
+    task.type = TaskType.TASK;
+
+    pinned < 3 && pinned++;
 
     return task;
 })
