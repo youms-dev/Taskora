@@ -1,10 +1,4 @@
-import { Controller, Get } from "@nestjs/common";
-import { APP_NAME } from "./constants/names";
+import { Controller } from "@nestjs/common";
 
 @Controller()
-export class AppController {
-    @Get()
-    app() {
-        return APP_NAME;
-    }
-}
+export class AppController { }
