@@ -1,7 +1,7 @@
 import { LANGUAGE_STORAGE } from "@/constants/async-storage";
 import { REFRESH_AUTH, REFRESH_SESSIONS, REFRESH_SETTING } from "@/constants/emitters";
 import { EVENT_REMINDER_CATEGORY, REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
-import { AUTH_STORE } from "@/constants/secure-store";
+import { AUTH_STORE, DEVICE_STORE } from "@/constants/secure-store";
 import { emitter } from "@/lib/event-emitter";
 import { AuthType } from "@/types/auth";
 import { FolderType } from "@/types/database/folder";
@@ -330,8 +330,21 @@ export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
 }
 
 export async function pullSessions(db: SQLiteDatabase, data: SessionType[]): Promise<"success" | "error"> {
+    const idDevice = await SecureStore.getItemAsync(DEVICE_STORE);
+
+    if (!idDevice) return "error";
+
     try {
         await db.withTransactionAsync(async () => {
+            await db.runAsync(`
+                DELETE FROM session
+                WHERE id_device != ?
+                `,
+                [
+                    idDevice,
+                ],
+            );
+
             await Promise.all(data.map(async (s) => {
                 await db.runAsync(
                     `INSERT INTO session (

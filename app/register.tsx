@@ -29,7 +29,7 @@ import { Link, useRouter } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { memo, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 
@@ -84,29 +84,29 @@ const Condition = memo(({ checked, onCheckButtonPress }: Props) => {
           </Text>
         </TextAnimated>
 
-        <Pressable>
+        <Pressable onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}>
           <Text className="text-emerald-500 font-medium mx-[4px]">
             {t("register_item_7")}
           </Text>
         </Pressable>
 
-        <Pressable>
+        <View>
           <TextAnimated>
             {t("register_item_8")}
           </TextAnimated>
-        </Pressable>
+        </View>
 
-        <Pressable>
+        <Pressable onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}>
           <Text className="text-emerald-500 font-medium mx-[4px]">
             {t("register_item_9")}
           </Text>
         </Pressable>
 
-        <Pressable>
+        <View>
           <TextAnimated>
             {t("register_item_10", { name: APP_NAME })}.
           </TextAnimated>
-        </Pressable>
+        </View>
       </View>
     </View>
   );
