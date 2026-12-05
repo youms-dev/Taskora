@@ -98,10 +98,10 @@ export const TimePager = memo(({ height, onIndexChanged, initialIndex, target = 
         const y = e.nativeEvent.contentOffset.y;
         const index = Math.round(y / itemHeight);
 
-        if (currentIndex.current && index != currentIndex.current) {
-            onIndexChanged(timesMap.get(index) ?? "00", target == "hours" ? "hour" : "minute");
-        }
         currentIndex.current = index;
+
+        onIndexChanged(timesMap.get(index) ?? "00", target == "hours" ? "hour" : "minute");
+
         scrolling.value = false;
     }, [itemHeight, onIndexChanged, target, timesMap]);
 

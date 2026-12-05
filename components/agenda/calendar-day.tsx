@@ -229,7 +229,7 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
                 loading.current = false;
             }
         }
-    }, [active, eventsContainerHeight]);
+    }, [active, eventsContainerHeight, handleGetTasks]);
 
     const getItemLayout = useCallback((_data: unknown, index: number) => ({
         length: (dayWidth + daysGap),
