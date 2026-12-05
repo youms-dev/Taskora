@@ -459,6 +459,7 @@ export default function LockScreen() {
 
     const handleSystemAuth = useCallback(async () => {
         timeout.current && clearTimeout(timeout.current);
+        await Authentication.cancelAuthenticate();
         const { success } = await Authentication.authenticateAsync({
             requireConfirmation: false,
             promptMessage: t("lock_screen_item_1", { name: APP_NAME }),
@@ -593,9 +594,12 @@ export default function LockScreen() {
     useEffect(() => {
         getAttempts();
 
-        const { remove } = AppState.addEventListener("change", (state) => {
+        const { remove } = AppState.addEventListener("change", async (state) => {
             if (state == "active") {
                 getAttempts();
+            }
+            else {
+                await Authentication.cancelAuthenticate();
             }
         });
 
