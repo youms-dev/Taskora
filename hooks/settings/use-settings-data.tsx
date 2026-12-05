@@ -180,7 +180,7 @@ export const SettingsProvider = ({ children }: Props) => {
             handleGetSetting();
         }
         catch (e) {
-            setToast(t("error"));
+            setToast(t("error"), "error");
             setSetting(prev);
         }
         finally {

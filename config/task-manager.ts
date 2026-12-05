@@ -17,7 +17,6 @@ import { UserType } from "@/types/database/user";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as BackgroundTask from "expo-background-task";
 import * as Notification from "expo-notifications";
-import { dismissNotificationAsync, NotificationContent, NotificationTaskPayload, NotificationTriggerInput, SchedulableTriggerInputTypes, scheduleNotificationAsync } from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
 import * as TaskManager from "expo-task-manager";
@@ -26,14 +25,14 @@ import { DATABASE_NAME } from "./sql";
 export const NOTIFICATION_BACKGROUND_MANAGEMENT = "notification-background-management";
 export const BACKGROUND_TASK_MANAGEMENT = "background-task-management";
 
-TaskManager.defineTask<NotificationTaskPayload>(NOTIFICATION_BACKGROUND_MANAGEMENT, async ({ data, error }) => {
+TaskManager.defineTask<Notification.NotificationTaskPayload>(NOTIFICATION_BACKGROUND_MANAGEMENT, async ({ data, error }) => {
     if (error || !("actionIdentifier" in data) || !("notification" in data)) {
         return;
     }
 
     const { actionIdentifier, notification } = data;
     const notificationId = notification.request.identifier;
-    const notificationData = (notification.request.content as NotificationContent & { dataString?: string; }).dataString;
+    const notificationData = (notification.request.content as Notification.NotificationContent & { dataString?: string; }).dataString;
 
     if (!notificationData || typeof notificationData != "string") {
         return;
@@ -51,13 +50,13 @@ TaskManager.defineTask<NotificationTaskPayload>(NOTIFICATION_BACKGROUND_MANAGEME
     const taskId = taskData.taskId;
     const taskType = taskData.taskType;
 
-    await dismissNotificationAsync(notificationId);
+    await Notification.dismissNotificationAsync(notificationId);
 
     if (actionIdentifier === MARK_DONE_CATEGORY && taskType == "task") {
         await backgroundMarkTaskDone(taskId);
     }
     else if (actionIdentifier === SNOOZE_CATEGORY && taskType == "event") {
-        const newNotificationId = await scheduleNotificationAsync({
+        const newNotificationId = await Notification.scheduleNotificationAsync({
             content: {
                 title: notification.request.content.title,
                 subtitle: notification.request.content.subtitle,
@@ -70,8 +69,8 @@ TaskManager.defineTask<NotificationTaskPayload>(NOTIFICATION_BACKGROUND_MANAGEME
                 }
             },
             trigger: {
-                type: SchedulableTriggerInputTypes.TIME_INTERVAL,
-                channelId: (notification.request.trigger as NotificationTriggerInput)?.channelId ?? "reminder_sound02",
+                type: Notification.SchedulableTriggerInputTypes.TIME_INTERVAL,
+                channelId: (notification.request.trigger as Notification.NotificationTriggerInput)?.channelId ?? "reminder_sound02",
                 seconds: 60 * 5,
             },
         });
@@ -158,7 +157,7 @@ export async function registerBackgroundTasks() {
     }
 }
 
-registerBackgroundTasks()
+registerBackgroundTasks();
 
 export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force: boolean = false): Promise<"error" | "success"> {
     try {

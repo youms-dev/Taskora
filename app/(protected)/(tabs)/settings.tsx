@@ -26,9 +26,10 @@ import clsx from "clsx";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import * as WebBrowser from "expo-web-browser";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedProps, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -182,6 +183,12 @@ export default function Settings() {
             Extrapolation.CLAMP,
         )
     }));
+
+    const onOpenTermsAndConditions = useCallback(async () => {
+        const url = process.env.EXPO_PUBLIC_WEBSITE_URL!;
+
+        await WebBrowser.openBrowserAsync(url);
+    }, []);
 
     return (
         <Container
@@ -754,7 +761,7 @@ export default function Settings() {
                             {/* Terms & Policy */}
 
                             <Pressable
-                                onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}
+                                onPress={onOpenTermsAndConditions}
                                 className="flex self-start flex-row items-center gap-5"
                             >
                                 <View>

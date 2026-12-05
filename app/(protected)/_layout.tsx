@@ -183,6 +183,8 @@ export default function ProtectedLayout() {
     const onLock = useCallback(async () => {
         router.push({
             pathname: "/(protected)/lock-screen",
+        }, {
+            withAnchor: true,
         });
     }, []);
 

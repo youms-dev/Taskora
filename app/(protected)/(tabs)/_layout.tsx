@@ -297,7 +297,12 @@ export default function TabsLayout() {
                 </Animated.View>
             )}
         >
-            <Tabs.Screen name="index" />
+            <Tabs.Screen
+                name="index"
+                options={{
+                    lazy: false,
+                }}
+            />
 
             <Tabs.Screen
                 name="agenda"

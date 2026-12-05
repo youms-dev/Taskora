@@ -27,9 +27,10 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useRouter } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { memo, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 
@@ -40,6 +41,12 @@ interface Props {
 
 const Condition = memo(({ checked, onCheckButtonPress }: Props) => {
   const { t } = useTranslation();
+
+  const onOpenTermsAndConditions = useCallback(async () => {
+    const url = process.env.EXPO_PUBLIC_WEBSITE_URL!;
+
+    await WebBrowser.openBrowserAsync(url);
+  }, []);
 
   return (
     <View className="w-full flex flex-row items-center gap-5 px-3 mt-5">
@@ -84,7 +91,7 @@ const Condition = memo(({ checked, onCheckButtonPress }: Props) => {
           </Text>
         </TextAnimated>
 
-        <Pressable onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}>
+        <Pressable onPress={onOpenTermsAndConditions}>
           <Text className="text-emerald-500 font-medium mx-[4px]">
             {t("register_item_7")}
           </Text>
@@ -96,7 +103,7 @@ const Condition = memo(({ checked, onCheckButtonPress }: Props) => {
           </TextAnimated>
         </View>
 
-        <Pressable onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL!)}>
+        <Pressable onPress={onOpenTermsAndConditions}>
           <Text className="text-emerald-500 font-medium mx-[4px]">
             {t("register_item_9")}
           </Text>

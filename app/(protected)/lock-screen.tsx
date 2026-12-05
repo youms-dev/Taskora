@@ -17,7 +17,7 @@ import * as Authentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, FlatList, Text, useWindowDimensions, Vibration, View } from "react-native";
+import { AppState, BackHandler, FlatList, Text, useWindowDimensions, Vibration, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, SharedValue, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -356,7 +356,7 @@ export default function LockScreen() {
     const attempts = useMemo(() => ({
         increment: async () => {
             if (attemptsRef.current >= 5) {
-                const val = count.current * 5;
+                const val = count.current * 10;
                 const exp = Date.now() + (1000 * val);
 
                 await SecureStore.setItemAsync(LOCAL_AUTH_ATTEMPTS_STORE, JSON.stringify({
@@ -569,27 +569,25 @@ export default function LockScreen() {
     const getAttempts = useCallback(async () => {
         if (!localAuth) return;
         const data = await SecureStore.getItemAsync(LOCAL_AUTH_ATTEMPTS_STORE);
+        let dataParsed: AttemptsType | null = null;
+        let diff = 0;
 
         if (data) {
-            const dataParsed = JSON.parse(data) as AttemptsType;
-            const diff = dataParsed.expiresAt - Date.now();
+            dataParsed = JSON.parse(data) as AttemptsType;
+            diff = dataParsed.expiresAt - Date.now();
+        }
 
-            if (diff > 0) {
-                count.current = dataParsed.attempts;
-                setExpiresAt(Math.ceil(diff / 1000));
-                setActive(false);
-            }
-            else {
-                attempts.reset();
-                localAuth.systemAuth && handleSystemAuth();
-            }
+        if (dataParsed && diff > 0) {
+            count.current = dataParsed.attempts;
+            setExpiresAt(Math.ceil(diff / 1000));
+            setActive(false);
         }
         else {
             attempts.reset();
             localAuth.systemAuth && handleSystemAuth();
+            setActive(true);
         }
         setLoading(false);
-        setActive(true);
     }, [localAuth]);
 
     useEffect(() => {
@@ -603,6 +601,15 @@ export default function LockScreen() {
 
         return () => remove();
     }, [getAttempts]);
+
+    useEffect(() => {
+        const { remove } = BackHandler.addEventListener("hardwareBackPress", () => {
+            BackHandler.exitApp()
+            return true;
+        });
+
+        return () => remove();
+    }, []);
 
     return (
         <Container centerX>
@@ -721,6 +728,7 @@ export default function LockScreen() {
                                                 data={numbers}
                                                 keyExtractor={(_, i) => String(i)}
                                                 numColumns={3}
+                                                showsVerticalScrollIndicator={false}
                                                 renderItem={renderItem}
                                                 getItemLayout={getItemLayout}
                                                 contentContainerStyle={{
@@ -740,7 +748,7 @@ export default function LockScreen() {
 
             {/* Section 3 */}
 
-            <View className="w-full h-[10%] flex flex-row justify-center gap-3 p-3">
+            <View className="absolute bottom-0 w-full h-[10%] flex flex-row justify-center gap-3 p-3 pointer-events-none">
                 <TextGradient
                     colors={[
                         COLORS.emerald[500],

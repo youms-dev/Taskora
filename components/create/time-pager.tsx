@@ -17,20 +17,21 @@ interface Props {
 export const TimePager = memo(({ height, onIndexChanged, initialIndex, target = "hours" }: Props) => {
     const ref = useRef<FlatList>(null);
     const range = target == "hours" ? 24 : 60;
-    const repeat = Math.round(10000 / range);
     const [itemHeight, setItemHeight] = useState<number>(height / 3);
     const { theme, themeShared } = useTheme();
     const scrolling = useSharedValue<boolean>(false);
     const timeout = useRef<ReturnType<typeof setTimeout>>(null);
-    const startPos = Math.round((repeat * range) / 2) - (range / 2);
-    const currentIndex = useRef<number>(initialIndex ? startPos + initialIndex : startPos);
+    const currentIndex = useRef<number>(initialIndex ?? 0);
     const scrollTimeout = useRef<ReturnType<typeof setTimeout>>(null);
     const mounted = useRef<boolean>(false);
 
     const times = useMemo(() => {
-        return Array(repeat).fill(0).map(() => {
-            return Array(range).fill(0).map((_, i) => String(i).padStart(2, "0"));
-        }).join(",").split(",");
+        return (Array(range)
+            .fill(0)
+            .map((_, i) => String(i).padStart(2, "0"))
+            .join(",")
+            .split(",")
+        );
     }, []);
 
     const timesMap = useMemo(() => {
@@ -87,7 +88,7 @@ export const TimePager = memo(({ height, onIndexChanged, initialIndex, target = 
         );
     }, [itemHeight]);
 
-    const getItemLayout = useCallback((data: unknown, index: number) => ({
+    const getItemLayout = useCallback((_data: unknown, index: number) => ({
         length: itemHeight,
         offset: index * itemHeight,
         index,
@@ -125,16 +126,6 @@ export const TimePager = memo(({ height, onIndexChanged, initialIndex, target = 
             scrolling.value = false;
         }, 200);
     }, []);
-
-    useEffect(() => {
-        scrollTimeout.current && clearTimeout(scrollTimeout.current);
-        if (initialIndex && mounted.current) {
-            ref.current?.scrollToIndex({
-                index: startPos + initialIndex,
-                animated: false,
-            });
-        }
-    }, [initialIndex]);
 
     return (
         <View className="w-full h-full">
@@ -178,7 +169,7 @@ export const TimePager = memo(({ height, onIndexChanged, initialIndex, target = 
                 scrollEventThrottle={16}
                 renderItem={renderItem}
                 getItemLayout={getItemLayout}
-                initialScrollIndex={initialIndex ? startPos + initialIndex : startPos}
+                initialScrollIndex={initialIndex}
                 initialNumToRender={10}
                 windowSize={100}
                 maxToRenderPerBatch={range * 3}

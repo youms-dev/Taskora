@@ -12,8 +12,6 @@ export async function backgroundUpdateTaskNotification(id: TaskType["idTask"], n
         useNewConnection: true,
     });
 
-    console.log("Update");
-
     try {
         await db.runAsync(`
             UPDATE task 
@@ -37,8 +35,6 @@ export async function backgroundMarkTaskDone(id: TaskType["idTask"]) {
     const db = await openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
-
-    console.log("Mark done");
 
     try {
         const auth = await SecureStore.getItemAsync(AUTH_STORE);
@@ -96,8 +92,6 @@ export async function backgroundDeleteTask(id: TaskType["idTask"], type: TaskTyp
     const db = await openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
-
-    console.log("Delete");
 
     try {
         const auth = await SecureStore.getItemAsync(AUTH_STORE);
