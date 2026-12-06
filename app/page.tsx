@@ -516,7 +516,7 @@ export default function Home() {
 
             {/* Left side */}
 
-            <div className="transition-default md:sticky md:top-20 top-12 md:w-55 w-full flex flex-col items-center gap-5 shrink-0 pt-10 z-5 self-start">
+            <div className="transition-default sticky md:top-20 top-12 md:w-55 w-full flex flex-col items-center gap-5 shrink-0 pt-10 z-5 self-start">
               <div className="transition-default w-full max-md:hidden">
                 <Component
                   component="h4"
@@ -526,7 +526,7 @@ export default function Home() {
                 </Component>
               </div>
 
-              <div className="transition-default w-full flex md:flex-col items-center">
+              <div className="transition-default w-full flex md:flex-col max-[350px]:flex-wrap items-center">
                 {
                   [
                     t("section_2_privacy"),
@@ -535,24 +535,26 @@ export default function Home() {
                     <div
                       key={i}
                       onClick={() => handleScrollToTarget((i + 1) as any)}
-                      className={clsx(
-                        "transition-default w-full min-h-16 flex items-center gap-5 px-3 py-2 rounded-2xl cursor-pointer",
-                        active == i + 1 && "bg-emerald-500/8"
-                      )}
+                      className="transition-default w-full rounded-2xl cursor-pointer dark:bg-black bg-white max-sm:shadow-lg dark:max-sm:shadow-black/50 max-sm:shadow-black/10"
                     >
-                      <span className={clsx(
-                        "transition-default text-sm",
-                        active == i + 1 && "dark:text-emerald-200 text-emerald-600 font-bold",
+                      <div className={clsx(
+                        "transition-default w-full min-h-16 flex items-center gap-5 px-3 py-2 rounded-2xl",
+                        active == i + 1 ? "bg-emerald-500/10" : "dark:bg-white/5 bg-black/5",
                       )}>
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
+                        <span className={clsx(
+                          "transition-default sm:text-sm text-xs",
+                          active == i + 1 && "dark:text-emerald-200 text-emerald-600 font-bold",
+                        )}>
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
 
-                      <span className={clsx(
-                        "transition-default tracking-wide",
-                        active == i + 1 && "dark:text-emerald-200 text-emerald-600 font-bold",
-                      )}>
-                        {item}
-                      </span>
+                        <span className={clsx(
+                          "transition-default tracking-wide max-sm:text-sm",
+                          active == i + 1 && "dark:text-emerald-200 text-emerald-600 font-bold",
+                        )}>
+                          {item}
+                        </span>
+                      </div>
                     </div>
                   ))
                 }
@@ -580,7 +582,7 @@ export default function Home() {
                         i == 0 && (policyRef.current = ref);
                         i == 1 && (termsRef.current = ref);
                       }}
-                      className="transition-default w-full border dark:border-white/10 border-black/10 rounded-2xl dark:bg-white/2 bg-white shadow-lg dark:shadow-black/50 shadow-black/10 px-10 py-10"
+                      className="transition-default w-full border dark:border-white/10 border-black/10 rounded-2xl dark:bg-white/2 bg-white shadow-lg dark:shadow-black/50 shadow-black/10 sm:px-10 px-5 py-10"
                     >
 
                       {/* Title */}
@@ -700,7 +702,7 @@ export default function Home() {
       <div
         onClick={handleScroll}
         className={clsx(
-          "transition-default fixed right-0 bottom-0 z-100 -translate-x-10 -translate-y-10 dark:bg-black bg-white cursor-pointer rounded-full shadow-lg dark:shadow-black/50 shadow-black/20 active:scale-90",
+          "transition-default fixed right-0 bottom-0 z-100 sm:-translate-x-10 -translate-x-3 -translate-y-10 dark:bg-black bg-white cursor-pointer rounded-full shadow-lg dark:shadow-black/50 shadow-black/20 active:scale-90",
           !visible && "pointer-events-none opacity-0",
         )}
       >
