@@ -538,205 +538,152 @@ export const TasksHeader = memo(({ context, foldersModalActive, position: select
 
                         <View className="flex items-center">
                             <View className="w-full flex flex-row items-center gap-5 px-3 py-1">
-                                {
-                                    loading && folders.length == 0 && !deleting.current && (
-                                        <Animated.View
-                                            entering={SlideInLeft
-                                                .duration(300)
-                                                .easing(Easing.inOut(Easing.quad))
-                                            }
-                                            exiting={FadeOutDown
-                                                .duration(300)
-                                                .easing(Easing.inOut(Easing.quad))
-                                            }
-                                            className="w-full"
-                                        >
-                                            <View className="w-[70%] sm:w-[300px] h-[30px] flex flex-row items-center rounded-3xl overflow-hidden">
-                                                <Skeleton />
-                                            </View>
-                                        </Animated.View>
-                                    )
-                                }
+                                <Animated.FlatList
+                                    ref={foldersFlatListRef}
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    nestedScrollEnabled
+                                    data={displayedFolders}
+                                    keyExtractor={(folder) => folder.idFolder}
+                                    renderItem={foldersRenderItem}
+                                    getItemLayout={getItemLayout}
+                                    scrollEventThrottle={16}
+                                    initialNumToRender={10}
+                                    updateCellsBatchingPeriod={0}
+                                    windowSize={100}
+                                    maxToRenderPerBatch={10}
+                                    removeClippedSubviews={false}
+                                    entering={SlideInLeft
+                                        .duration(300)
+                                        .easing(Easing.inOut(Easing.quad))
+                                    }
+                                    className="w-full"
+                                    contentContainerClassName="flex flex-row items-center gap-[10px] pr-[40px]"
+                                />
 
-                                {
-                                    (!loading || folders.length > 0) && (
-                                        <>
-                                            <Animated.FlatList
-                                                ref={foldersFlatListRef}
-                                                horizontal
-                                                showsHorizontalScrollIndicator={false}
-                                                nestedScrollEnabled
-                                                data={displayedFolders}
-                                                keyExtractor={(folder) => folder.idFolder}
-                                                renderItem={foldersRenderItem}
-                                                getItemLayout={getItemLayout}
-                                                scrollEventThrottle={16}
-                                                initialNumToRender={10}
-                                                updateCellsBatchingPeriod={0}
-                                                windowSize={100}
-                                                maxToRenderPerBatch={10}
-                                                removeClippedSubviews={false}
-                                                entering={SlideInLeft
-                                                    .duration(300)
-                                                    .easing(Easing.inOut(Easing.quad))
-                                                }
-                                                className="w-full"
-                                                contentContainerClassName="flex flex-row items-center gap-[10px] pr-[40px]"
+                                <LinearGradient
+                                    colors={theme == "dark" ?
+                                        ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, .8)", "rgba(0, 0, 0, 0)"]
+                                        :
+                                        ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)"]
+                                    }
+                                    start={{ x: 1, y: 0 }}
+                                    end={{ x: 0, y: 0 }}
+                                    locations={[0, .6, 1]}
+                                    className="absolute right-0 top-0 z-[10]"
+                                >
+                                    <LinearGradient
+                                        colors={theme == "dark" ?
+                                            ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, .8)", "rgba(0, 0, 0, 0)"]
+                                            :
+                                            ["rgba(0, 0, 0, .06)", "rgba(0, 0, 0, .06)", "rgba(0, 0, 0, 0)"]
+                                        }
+                                        start={{ x: 1, y: 0 }}
+                                        end={{ x: 0, y: 0 }}
+                                        locations={[0, .6, 1]}
+                                        className="w-full h-full flex justify-center items-center pr-3 pl-6 py-1"
+                                    >
+                                        <PressableAnimated onPress={() => {
+                                            router.navigate({
+                                                pathname: "/(protected)/(folders)/create",
+                                            });
+                                        }}>
+                                            <FontAwesome5
+                                                name="folder-plus"
+                                                size={25}
+                                                color={theme == "dark" ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)"}
                                             />
-
-                                            <LinearGradient
-                                                colors={theme == "dark" ?
-                                                    ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, .8)", "rgba(0, 0, 0, 0)"]
-                                                    :
-                                                    ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)"]
-                                                }
-                                                start={{ x: 1, y: 0 }}
-                                                end={{ x: 0, y: 0 }}
-                                                locations={[0, .6, 1]}
-                                                className="absolute right-0 top-0 z-[10]"
-                                            >
-                                                <LinearGradient
-                                                    colors={theme == "dark" ?
-                                                        ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, .8)", "rgba(0, 0, 0, 0)"]
-                                                        :
-                                                        ["rgba(0, 0, 0, .06)", "rgba(0, 0, 0, .06)", "rgba(0, 0, 0, 0)"]
-                                                    }
-                                                    start={{ x: 1, y: 0 }}
-                                                    end={{ x: 0, y: 0 }}
-                                                    locations={[0, .6, 1]}
-                                                    className="w-full h-full flex justify-center items-center pr-3 pl-6 py-1"
-                                                >
-                                                    <PressableAnimated onPress={() => {
-                                                        router.navigate({
-                                                            pathname: "/(protected)/(folders)/create",
-                                                        });
-                                                    }}>
-                                                        <FontAwesome5
-                                                            name="folder-plus"
-                                                            size={25}
-                                                            color={theme == "dark" ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)"}
-                                                        />
-                                                    </PressableAnimated>
-                                                </LinearGradient>
-                                            </LinearGradient>
-                                        </>
-                                    )
-                                }
+                                        </PressableAnimated>
+                                    </LinearGradient>
+                                </LinearGradient>
                             </View>
                         </View>
 
                         {/* Filters */}
 
                         <View className="w-full flex flex-row items-center gap-3 px-3 py-1">
-                            {
-                                loading && tasks.length == 0 && !deleting.current && (
-                                    <Animated.View
-                                        entering={SlideInLeft
-                                            .delay(100)
-                                            .duration(300)
-                                            .easing(Easing.inOut(Easing.quad))
-                                        }
-                                        exiting={FadeOutDown
-                                            .duration(300)
-                                            .easing(Easing.inOut(Easing.quad))
-                                        }
-                                        className="w-[50%] sm:w-[200px] h-[30px] flex flex-row items-center rounded-3xl overflow-hidden"
-                                    >
-                                        <Skeleton />
-                                    </Animated.View>
-                                )
-                            }
+                            <LinearGradient
+                                colors={theme == "dark" ?
+                                    ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 0)"]
+                                    :
+                                    ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)"]
+                                }
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                locations={theme == "dark" ? [.5, .7, 1] : [.5, .8, 1]}
+                                className="absolute left-0 top-0 z-[1]"
+                            >
+                                <LinearGradient
+                                    colors={theme == "dark" ?
+                                        ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 0)"]
+                                        :
+                                        ["rgba(0, 0, 0, .06)", "rgba(0, 0, 0, .06)", "rgba(255, 255, 255, .2)"]
+                                    }
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                    locations={theme == "dark" ? [.5, .7, 1] : [.5, .8, 1]}
+                                    className="w-[100px] h-full flex flex-row items-center gap-2 px-3 py-1"
+                                >
+                                    <TextAnimated className="text-lg">
+                                        {t("tasks_filter")}
+                                    </TextAnimated>
 
-                            {
-                                (!loading || tasks.length > 0) && (
-                                    <LinearGradient
-                                        colors={theme == "dark" ?
-                                            ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 0)"]
-                                            :
-                                            ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)"]
-                                        }
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 0 }}
-                                        locations={theme == "dark" ? [.5, .7, 1] : [.5, .8, 1]}
-                                        className="absolute left-0 top-0 z-[1]"
-                                    >
-                                        <LinearGradient
-                                            colors={theme == "dark" ?
-                                                ["rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 1)", "rgba(0, 0, 0, 0)"]
-                                                :
-                                                ["rgba(0, 0, 0, .06)", "rgba(0, 0, 0, .06)", "rgba(255, 255, 255, .2)"]
+                                    <FontAwesome5
+                                        name="filter"
+                                        size={15}
+                                        color={theme === "dark" ? "rgba(255, 255, 255, .5)" : "rgba(0, 0, 0, .5)"}
+                                    />
+                                </LinearGradient>
+                            </LinearGradient>
+
+                            <Animated.ScrollView
+                                ref={filterScrollViewRef}
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                nestedScrollEnabled
+                                entering={SlideInLeft
+                                    .duration(300)
+                                    .easing(Easing.inOut(Easing.quad))
+                                }
+                                className="w-full"
+                                contentContainerClassName="flex flex-row items-center gap-[10px] pl-[85px] pr-[30px]"
+                            >
+                                {
+                                    displayedFilters.map((item, i) => (
+                                        <Animated.View
+                                            key={i}
+                                            entering={FadeInUp
+                                                .delay(i * 200)
+                                                .duration(300)
+                                                .easing(Easing.inOut(Easing.quad))
                                             }
-                                            start={{ x: 0, y: 0 }}
-                                            end={{ x: 1, y: 0 }}
-                                            locations={theme == "dark" ? [.5, .7, 1] : [.5, .8, 1]}
-                                            className="w-[100px] h-full flex flex-row items-center gap-2 px-3 py-1"
                                         >
-                                            <TextAnimated className="text-lg">
-                                                {t("tasks_filter")}
-                                            </TextAnimated>
-
-                                            <FontAwesome5
-                                                name="filter"
-                                                size={15}
-                                                color={theme === "dark" ? "rgba(255, 255, 255, .5)" : "rgba(0, 0, 0, .5)"}
-                                            />
-                                        </LinearGradient>
-                                    </LinearGradient>
-                                )
-                            }
-
-                            {
-                                (!loading || tasks.length > 0) && (
-                                    <Animated.ScrollView
-                                        ref={filterScrollViewRef}
-                                        horizontal
-                                        showsHorizontalScrollIndicator={false}
-                                        nestedScrollEnabled
-                                        entering={SlideInLeft
-                                            .duration(300)
-                                            .easing(Easing.inOut(Easing.quad))
-                                        }
-                                        className="w-full"
-                                        contentContainerClassName="flex flex-row items-center gap-[10px] pl-[85px] pr-[30px]"
-                                    >
-                                        {
-                                            displayedFilters.map((item, i) => (
-                                                <Animated.View
-                                                    key={i}
-                                                    entering={FadeInUp
-                                                        .delay(i * 200)
-                                                        .duration(300)
-                                                        .easing(Easing.inOut(Easing.quad))
-                                                    }
+                                            <PressableAnimated
+                                                scale={.95}
+                                                onPress={() => onFilterButtonPress((i + 1) as 1 | 2 | 3)}
+                                                style={{
+                                                    backgroundColor: currentFilter == (i + 1) ?
+                                                        (theme == "dark" ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)")
+                                                        :
+                                                        (theme == "dark" ? "rgba(255, 255, 255, .2)" : "rgba(255, 255, 255, .8)")
+                                                }}
+                                                className="w-[100px] flex flex-row justify-center items-center px-3 rounded-xl border dark:border-white/10 border-black/10"
+                                            >
+                                                <TextAnimated
+                                                    dark={currentFilter == (i + 1) ? "rgba(0, 0, 0, .8)" : "rgba(255, 255, 255, .8)"}
+                                                    light={currentFilter == (i + 1) ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)"}
+                                                    className={clsx(
+                                                        "text-lg",
+                                                        currentFilter == i + 1 && "font-bold",
+                                                    )}
                                                 >
-                                                    <PressableAnimated
-                                                        scale={.95}
-                                                        onPress={() => onFilterButtonPress((i + 1) as 1 | 2 | 3)}
-                                                        style={{
-                                                            backgroundColor: currentFilter == (i + 1) ?
-                                                                (theme == "dark" ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)")
-                                                                :
-                                                                (theme == "dark" ? "rgba(255, 255, 255, .2)" : "rgba(255, 255, 255, .8)")
-                                                        }}
-                                                        className="w-[100px] flex flex-row justify-center items-center px-3 rounded-xl border dark:border-white/10 border-black/10"
-                                                    >
-                                                        <TextAnimated
-                                                            dark={currentFilter == (i + 1) ? "rgba(0, 0, 0, .8)" : "rgba(255, 255, 255, .8)"}
-                                                            light={currentFilter == (i + 1) ? "rgba(255, 255, 255, .8)" : "rgba(0, 0, 0, .8)"}
-                                                            className={clsx(
-                                                                "text-lg",
-                                                                currentFilter == i + 1 && "font-bold",
-                                                            )}
-                                                        >
-                                                            {item}
-                                                        </TextAnimated>
-                                                    </PressableAnimated>
-                                                </Animated.View>
-                                            ))
-                                        }
-                                    </Animated.ScrollView>
-                                )
-                            }
+                                                    {item}
+                                                </TextAnimated>
+                                            </PressableAnimated>
+                                        </Animated.View>
+                                    ))
+                                }
+                            </Animated.ScrollView>
 
                             <LinearGradient
                                 colors={theme == "dark" ?

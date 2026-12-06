@@ -513,11 +513,8 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
                 },
                 () => {
                     if (eventsTmp.current.length > 0) {
-                        setEvents(() => {
-                            setEventsCount(prev => prev + 1);
-
-                            return [...eventsTmp.current];
-                        });
+                        setEventsCount(prev => prev + 1);
+                        setEvents([...eventsTmp.current]);
                     }
                     eventsTmp.current = [];
                     setLoading(false);
@@ -544,6 +541,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
             else {
                 setLoading(false);
             }
+            emitter.emit(EVENTS_CHANGED);
         }
         catch (e) {
             if (eventsTmp.current.length > 0) {
@@ -606,6 +604,12 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     useEffect(() => {
         loadingRef.current = loading;
     }, [loading]);
+
+    useEffect(() => {
+        if(events.length == 0) {
+            handleClose();
+        }
+    }, [events.length, handleClose]);
 
     return (
         <GestureDetector gesture={tapGesture}>

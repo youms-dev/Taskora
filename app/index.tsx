@@ -671,7 +671,7 @@ export default function Login() {
                 </TextAnimated>
               </View>
             </KeyboardAwareScrollView>
-          </Animated.View >
+          </Animated.View>
         )
       }
 

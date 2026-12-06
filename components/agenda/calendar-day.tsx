@@ -38,7 +38,7 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
     const dayWidth = useMemo(() => (width / 7) - 3, [width]);
     const loading = useRef<boolean>(false);
     const { getTasksByDate } = useTasks();
-    const [tasks, setTasks] = useState<Map<string, TaskType[]>>(new Map());
+    const [events, setEvents] = useState<Map<string, TaskType[]>>(new Map());
     const timeout = useRef<ReturnType<typeof setTimeout>>(0);
     const daysGap = 5;
     const router = useRouter();
@@ -78,7 +78,7 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
         const today = isToday(day);
         const isNotPartOfThisMonth = day.getMonth() != month.getMonth();
 
-        const data = tasks.get(format(day, "dd MMMM yyyy")) ?? [];
+        const data = events.get(format(day, "dd MMMM yyyy")) ?? [];
 
         return (
             <Pressable
@@ -169,9 +169,9 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
                 </View>
             </Pressable>
         );
-    }, [tasks, dayWidth, daysHeight, eventsContainerHeight, onPress]);
+    }, [events, dayWidth, daysHeight, eventsContainerHeight, onPress]);
 
-    const handleGetTasks = useCallback(async (refresh: boolean = false) => {
+    const handleGetEvents = useCallback(async (refresh: boolean = false) => {
         if (
             (
                 !refresh
@@ -204,10 +204,12 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
                     }
                 }));
 
+                setEvents(new Map(tab));
+
                 if (tab.length > 0) {
-                    setTasks(new Map(tab));
                     tasksLoaded.current = true;
                 }
+
                 loading.current = false;
                 refreshing.value = false;
             }
@@ -221,7 +223,7 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
     useEffect(() => {
         isActive.value = !!active;
         if (active) {
-            handleGetTasks();
+            handleGetEvents();
         }
         else {
             if (timeout.current) {
@@ -229,7 +231,7 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
                 loading.current = false;
             }
         }
-    }, [active, eventsContainerHeight, handleGetTasks]);
+    }, [active, eventsContainerHeight, handleGetEvents]);
 
     const getItemLayout = useCallback((_data: unknown, index: number) => ({
         length: (dayWidth + daysGap),
@@ -238,20 +240,20 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
     }), [dayWidth]);
 
     useEffect(() => {
-        const onChange = () => handleGetTasks(true);
+        const onChange = () => handleGetEvents(true);
 
         emitter.addListener(EVENTS_CHANGED, onChange);
 
         return () => {
             emitter.removeListener(EVENTS_CHANGED, onChange);
         }
-    }, [handleGetTasks]);
+    }, [handleGetEvents]);
 
     useAnimatedReaction(
         () => refreshing.value,
         (next, prev) => {
             if (next && next != prev && isActive.value) {
-                scheduleOnRN(handleGetTasks, true);
+                scheduleOnRN(handleGetEvents, true);
             }
         }
     );

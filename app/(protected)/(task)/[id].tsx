@@ -577,9 +577,13 @@ export default function TaskPage() {
 
     useEffect(() => {
         const { remove } = BackHandler.addEventListener("hardwareBackPress", () => {
+            if (contextMenuActive.value) {
+                contextMenuActive.value = false;
+                return true;
+            }
+
             if (router.canGoBack()) {
                 router.back();
-
                 return true;
             }
 
