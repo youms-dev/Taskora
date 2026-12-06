@@ -1,8 +1,8 @@
-import { createContext, memo, ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import * as Updates from "expo-updates";
 import { Box } from "@/components/box";
-import { useTranslation } from "react-i18next";
 import { APP_NAME } from "@/constants/names";
+import * as Updates from "expo-updates";
+import { createContext, memo, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useToast } from "./use-toast";
 
 type ContextType = {
@@ -36,7 +36,10 @@ export const UpdatesProvider = memo(({ children }: Props) => {
             const result = await Updates.checkForUpdateAsync();
 
             if (result.isAvailable) {
-                trigger && setStatus("available");
+                if (trigger) {
+                    setStatus("available");
+                    setActive(true);
+                }
 
                 const update = await Updates.fetchUpdateAsync();
 
@@ -44,8 +47,9 @@ export const UpdatesProvider = memo(({ children }: Props) => {
                     trigger && setStatus("installed");
                 }
             }
-            else {
-                trigger && setStatus("none");
+            else if (trigger) {
+                setStatus("none");
+                setActive(true);
             }
         }
         catch (e) {
@@ -57,7 +61,7 @@ export const UpdatesProvider = memo(({ children }: Props) => {
     }, [setToast, loading, i18n.language]);
 
     useEffect(() => {
-        // checkUpdates();
+        checkUpdates();
     }, []);
 
     return (
@@ -84,7 +88,13 @@ export const UpdatesProvider = memo(({ children }: Props) => {
                     setActive(false);
                     setStatus(null);
                 }}
-                onSubmit={Updates.reloadAsync}
+                onSubmit={() => {
+                    if (status == "installed") {
+                        Updates.reloadAsync();
+                    }
+                    setActive(false);
+                    setStatus(null);
+                }}
             />
 
             {children}
