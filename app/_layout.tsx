@@ -25,7 +25,6 @@ import { useTranslation } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import "../config/task-manager";
 import { pullData } from "../config/task-manager";
 import "../lib/i18n";
 import "./global.css";
