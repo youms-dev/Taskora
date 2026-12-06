@@ -1,2 +1,2 @@
 import "expo-router/entry";
-import "../config/task-manager";
+import "./config/task-manager";
