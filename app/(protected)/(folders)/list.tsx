@@ -6,6 +6,7 @@ import { TextAnimated } from "@/components/text-animated";
 import { COLORS } from "@/constants/colors";
 import { FOLDERS_CHANGED } from "@/constants/emitters";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useFolders } from "@/hooks/database/use-folders";
 import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
@@ -44,7 +45,8 @@ export default function FolderList() {
     const [loading, setLoading] = useState<boolean>(false);
     const fetchLimit = 10;
     const { setToast, setDismiss } = useToast();
-    const { getFolders, getFoldersCount, deleteFolders } = useFolders();
+    const { db } = useDatabase();
+    const { getFolders, getFoldersCount, deleteFolders } = useFolders(db);
     const position = useSharedValue<ContextMenuPositionType>(null);
     const contextMenuWidth = 200;
     const contextMenuHeight = useSharedValue<number>(0);

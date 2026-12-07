@@ -1,7 +1,7 @@
 import { SplashScreen as SplashScreenComponent } from "@/components/spash-screen";
 import { DATABASE_NAME, INIT_DATABASE } from "@/config/sql";
 import { ATTEMPTS_STORAGE, LANGUAGE_STORAGE } from "@/constants/async-storage";
-import { LOGOUT, PULL_DATA, REFRESH_AUTH, REFRESH_SETTING } from "@/constants/emitters";
+import { LOCK, LOGOUT, PULL_DATA, REFRESH_AUTH, REFRESH_SETTING, UNLOCK } from "@/constants/emitters";
 import { AUTH_STORE, DEVICE_STORE, LOCAL_AUTH_ATTEMPTS_STORE, LOCAL_AUTH_STORE } from "@/constants/secure-store";
 import { AuthProvider } from "@/hooks/auth-provider";
 import { DatabaseProvider } from "@/hooks/database/use-database";
@@ -10,11 +10,11 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { ToastProvider } from "@/hooks/use-toast";
 import { api } from "@/lib/axios";
 import { emitter } from "@/lib/event-emitter";
-import { AuthType } from "@/types/auth";
+import { AuthType, LocalAuthType } from "@/types/auth";
 import { useAsyncStorage } from "@react-native-async-storage/async-storage";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocales } from "expo-localization";
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import * as ScreenCapture from "expo-screen-capture";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
@@ -22,6 +22,7 @@ import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -47,6 +48,10 @@ export default function Layout() {
     const { i18n } = useTranslation();
     const [db, setDb] = useState<SQLiteDatabase | null>(null);
     const authRef = useRef<typeof auth>(null);
+    const locked = useRef<boolean>(false);
+    const pathname = usePathname();
+    const [localAuth, setLocalAuth] = useState<LocalAuthType | null>(null);
+    const router = useRouter();
 
     const getLanguage = useCallback(async () => {
         const { getItem } = useAsyncStorage(LANGUAGE_STORAGE);
@@ -175,6 +180,69 @@ export default function Layout() {
         }
     }, [db]);
 
+    const onLock = useCallback(async () => {
+        router.push({
+            pathname: "/lock-screen",
+        }, {
+            withAnchor: true,
+        });
+    }, []);
+
+    const onUnlock = useCallback(async () => {
+        locked.current = true;
+        if (router.canGoBack()) {
+            router.back();
+            return;
+        }
+        router.navigate({
+            pathname: "/(protected)/(tabs)",
+        });
+    }, []);
+
+    const getLocalAuth = useCallback(async () => {
+        const data = await SecureStore.getItemAsync(LOCAL_AUTH_STORE);
+
+        if (data) {
+            const dataParsed = JSON.parse(data) as LocalAuthType;
+
+            if ("enabled" in dataParsed && "code" in dataParsed && "systemAuth" in dataParsed) {
+                setLocalAuth(dataParsed);
+            }
+            else {
+                setLocalAuth(null);
+            }
+        }
+        else {
+            setLocalAuth(null);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (localAuth?.enabled && pathname != "/lock-screen" && !locked.current) {
+            onLock();
+        }
+
+        const { remove } = AppState.addEventListener("change", (state) => {
+            if (localAuth?.enabled && state != "active" && state != "inactive" && pathname != "/lock-screen") {
+                locked.current = true;
+                onLock();
+            }
+        });
+
+        emitter.addListener(LOCK, onLock);
+        emitter.addListener(UNLOCK, onUnlock);
+
+        return () => {
+            remove();
+            emitter.removeListener(LOCK, onLock);
+            emitter.removeListener(UNLOCK, onUnlock);
+        }
+    }, [localAuth, pathname]);
+
+    useEffect(() => {
+        getLocalAuth();
+    }, []);
+
     if (!db || loading) return (
         <SplashScreenComponent />
     )
@@ -184,7 +252,10 @@ export default function Layout() {
             <KeyboardProvider>
                 <ThemeProvider>
                     <DatabaseProvider db={db}>
-                        <LocalAuthProvider>
+                        <LocalAuthProvider
+                            localAuth={localAuth}
+                            refresh={getLocalAuth}
+                        >
                             <GestureHandlerRootView style={{
                                 flex: 1,
                                 backgroundColor: colorScheme == "dark" ? "black" : "white"
@@ -226,6 +297,13 @@ export default function Layout() {
                                             </Stack.Protected>
 
                                             <Stack.Screen name="reset-password" />
+
+                                            <Stack.Screen
+                                                name="lock-screen"
+                                                options={{
+                                                    animation: "fade",
+                                                }}
+                                            />
                                         </Stack>
                                     </AuthProvider>
                                 </ToastProvider>

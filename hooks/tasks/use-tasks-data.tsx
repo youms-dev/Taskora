@@ -8,20 +8,21 @@ import { useSharedValue } from "react-native-reanimated";
 import { useFolders } from "../database/use-folders";
 import { useTasks } from "../database/use-tasks";
 import { useToast } from "../use-toast";
+import { SQLiteDatabase } from "expo-sqlite";
 
 export const LIMIT = 10;
 
-export const useTasksData = (user: UserType | null) => {
+export const useTasksData = (user: UserType | null, db: SQLiteDatabase | null) => {
     const [tasks, setTasks] = useState<TaskType[]>([]);
     const [folders, setFolders] = useState<FolderType[]>([]);
     const scrollY = useSharedValue<number>(0);
     const [currentFilter, setCurrentFilter] = useState<1 | 2 | 3>(1);
     const [currentFolder, setCurrentFolder] = useState<string | null>(null);
-    const { getTasks, getTasksCount, toggleArchiveTasks, deleteTasks, moveTasks, togglePinTask, markTasksDone } = useTasks();
+    const { getTasks, getTasksCount, toggleArchiveTasks, deleteTasks, moveTasks, togglePinTask, markTasksDone } = useTasks(db);
     const loadingRef = useRef<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
     const { setToast, setDismiss } = useToast();
-    const { getFolders, getFoldersCount, deleteFolder } = useFolders();
+    const { getFolders, getFoldersCount, deleteFolder } = useFolders(db);
     const [tasksCount, setTasksCount] = useState<number>(0);
     const [foldersCount, setFoldersCount] = useState<number>(0);
     const refreshTranslateY = useSharedValue<number>(0);

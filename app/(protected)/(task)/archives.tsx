@@ -9,6 +9,7 @@ import { TASKS_CHANGED } from "@/constants/emitters";
 import { ICON_TYPE } from "@/constants/icons";
 import { REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
@@ -48,7 +49,8 @@ const TaskCard = memo(({ task, onRefresh, loading: parentLoading = false, select
     const { setToast, setDismiss } = useToast();
     const selected = useSharedValue<boolean>(false);
     const selection = useSharedValue<boolean>(false);
-    const { deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks();
+    const { db } = useDatabase();
+    const { deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks(db);
     const { t } = useTranslation();
     const loadingShared = useSharedValue<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
@@ -384,7 +386,8 @@ export default function Archives() {
     const scrollCheckPoint = 50;
     const themeShared = useSharedValue<typeof theme>("dark");
     const headerWidth = useSharedValue<number>(0);
-    const { getTasks, getTasksCount, deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks();
+    const { db } = useDatabase();
+    const { getTasks, getTasksCount, deleteTasks, toggleArchiveTasks, updateTaskNotificationId } = useTasks(db);
     const limit = 10;
     const pathname = usePathname();
     const [count, setCount] = useState<number>(0);

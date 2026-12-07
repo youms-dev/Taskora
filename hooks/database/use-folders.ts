@@ -1,12 +1,10 @@
-import { useDatabase } from "@/hooks/database/use-database";
 import { FolderType, SQLiteFolderType } from "@/types/database/folder";
 import { SyncAction, SyncTable } from '@/types/database/sync';
 import { TaskType } from "@/types/database/task";
 import { createId } from "@paralleldrive/cuid2";
+import { SQLiteDatabase } from "expo-sqlite";
 
-export const useFolders = () => {
-    const { db } = useDatabase();
-
+export const useFolders = (db: SQLiteDatabase | null) => {
     async function getFolders(idUser: string, offset: number | null = null, limit: number | null = null): Promise<FolderType[] | unknown> {
         if (!db) return;
 

@@ -11,6 +11,7 @@ import { PULL_DATA, REFRESH_AUTH } from '@/constants/emitters';
 import { EMAIL_FORMAT_ERROR, EMAIL_LENGTH_ERROR } from '@/constants/errors';
 import { APP_NAME } from '@/constants/names';
 import { AUTH_STORE, DEVICE_STORE } from '@/constants/secure-store';
+import { useDatabase } from '@/hooks/database/use-database';
 import { useSessions } from '@/hooks/database/use-sessions';
 import { useUsers } from '@/hooks/database/use-users';
 import { useTheme } from '@/hooks/use-theme';
@@ -55,9 +56,10 @@ export default function Login() {
   const passwordRef = useRef<TextInput>(null);
   const [_2fa, set_2fa] = useState<boolean>(false);
   const codeRef = useRef<TextInput>(null);
-  const { createUser } = useUsers();
+  const { db } = useDatabase();
+  const { createSession } = useSessions(db);
+  const { createUser } = useUsers(db);
   const providerRef = useRef<AUTH_PROVIDER>(null);
-  const { createSession } = useSessions();
 
   const finalize = useCallback(async (data: AuthType & Pick<UserType, "provider"> & {
     idDevice: string;

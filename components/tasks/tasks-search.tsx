@@ -23,6 +23,7 @@ import { Icon } from "../icon";
 import { PressableAnimated } from "../pressable-animated";
 import { Skeleton } from "../skeleton";
 import { TextAnimated } from "../text-animated";
+import { useDatabase } from "@/hooks/database/use-database";
 
 interface TaskCardProps extends PressableProps {
     task: TaskType;
@@ -132,7 +133,8 @@ export const TasksSearch = memo(({ context }: Props) => {
     const searchTimeout = useRef<ReturnType<typeof setTimeout>>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const limit = 10;
-    const { searchTasks } = useTasks();
+    const { db } = useDatabase();
+    const { searchTasks } = useTasks(db);
     const { } = useToast();
     const [count, setCount] = useState<number>(0);
     const [tasks, setTasks] = useState<TaskType[]>([]);

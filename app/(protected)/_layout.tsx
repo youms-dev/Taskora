@@ -1,16 +1,16 @@
-import { EVENTS_CHANGED, LOCK, TASKS_CHANGED, UNLOCK } from "@/constants/emitters";
+import { EVENTS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { DELETE_CATEGORY, EVENT_REMINDER_CATEGORY, MARK_DONE_CATEGORY, REMINDER_CHANNEL, SNOOZE_CATEGORY, SYNC_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
-import { useLocalAuth } from "@/hooks/local-auth/use-local-auth";
 import { SettingsProvider } from "@/hooks/settings/use-settings-data";
 import { UpdatesProvider } from "@/hooks/use-updates";
 import { emitter } from "@/lib/event-emitter";
 import * as Notification from "expo-notifications";
-import { Stack, usePathname, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { Stack, useRouter } from "expo-router";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Platform } from "react-native";
+import { Platform } from "react-native";
 
 const CONFIG: Notification.NotificationChannelInput = {
     name: "",
@@ -21,11 +21,9 @@ const CONFIG: Notification.NotificationChannelInput = {
 
 export default function ProtectedLayout() {
     const { t, i18n } = useTranslation();
-    const { updateTaskNotificationId, deleteTasks, markTasksDone } = useTasks();
+    const { db } = useDatabase();
+    const { updateTaskNotificationId, deleteTasks, markTasksDone } = useTasks(db);
     const router = useRouter();
-    const { localAuth } = useLocalAuth();
-    const pathname = usePathname();
-    const locked = useRef<boolean>(false);
     const { auth } = useAuth();
 
     const setupNotifications = useCallback(async () => {
@@ -180,47 +178,6 @@ export default function ProtectedLayout() {
         return () => remove();
     }, []);
 
-    const onLock = useCallback(async () => {
-        router.push({
-            pathname: "/(protected)/lock-screen",
-        }, {
-            withAnchor: true,
-        });
-    }, []);
-
-    const onUnlock = useCallback(async () => {
-        locked.current = true;
-        if (router.canGoBack()) {
-            router.back();
-            return;
-        }
-        router.navigate({
-            pathname: "/(protected)/(tabs)",
-        });
-    }, []);
-
-    useEffect(() => {
-        if (localAuth?.enabled && pathname != "/lock-screen" && !locked.current) {
-            onLock();
-        }
-
-        const { remove } = AppState.addEventListener("change", (state) => {
-            if (localAuth?.enabled && state != "active" && state != "inactive" && pathname != "/lock-screen") {
-                locked.current = true;
-                onLock();
-            }
-        });
-
-        emitter.addListener(LOCK, onLock);
-        emitter.addListener(UNLOCK, onUnlock);
-
-        return () => {
-            remove();
-            emitter.removeListener(LOCK, onLock);
-            emitter.removeListener(UNLOCK, onUnlock);
-        }
-    }, [localAuth, pathname]);
-
     return (
         <UpdatesProvider>
             <SettingsProvider>
@@ -245,13 +202,6 @@ export default function ProtectedLayout() {
                     <Stack.Screen name="sync-data" />
 
                     <Stack.Screen name="(local-auth)" />
-
-                    <Stack.Screen
-                        name="lock-screen"
-                        options={{
-                            animation: "fade",
-                        }}
-                    />
                 </Stack>
             </SettingsProvider>
         </UpdatesProvider>

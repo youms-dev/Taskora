@@ -15,6 +15,7 @@ import { EVENTS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { ICON_TYPE, ICONS } from "@/constants/icons";
 import { EVENT_REMINDER_CATEGORY, REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
@@ -251,7 +252,8 @@ export default function CreateTaskPage() {
     const [foldersModalOpened, setFoldersModalOpened] = useState<boolean>(false);
     const [folderSelected, setFolderSelected] = useState<FolderType | null>(null);
     const { setting } = useSettingsData();
-    const { createTask, updateTask } = useTasks();
+    const { db } = useDatabase();
+    const { createTask, updateTask } = useTasks(db);
     const titleRef = useRef<TextInput>(null);
     const contentRef = useRef<TextInput>(null);
     const { setToast } = useToast();

@@ -2,6 +2,7 @@ import { COLORS } from "@/constants/colors";
 import { EVENTS_CHANGED, SHOW_NAVBAR } from "@/constants/emitters";
 import { ICON_TYPE } from "@/constants/icons";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
@@ -130,7 +131,8 @@ export const CalendarSearch = memo(({ active }: Props) => {
     const searchTimeout = useRef<ReturnType<typeof setTimeout>>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const limit = 10;
-    const { searchTasks: searchEvents } = useTasks();
+    const { db } = useDatabase();
+    const { searchTasks: searchEvents } = useTasks(db);
     const { } = useToast();
     const [count, setCount] = useState<number>(0);
     const [events, setEvents] = useState<TaskType[]>([]);

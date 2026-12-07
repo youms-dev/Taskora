@@ -7,6 +7,7 @@ import { TextAnimated } from "@/components/text-animated";
 import { COLORS } from "@/constants/colors";
 import { REFRESH_SESSIONS } from "@/constants/emitters";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useSessions } from "@/hooks/database/use-sessions";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
@@ -159,7 +160,8 @@ export default function SessionsPage() {
     const [selected, setSelected] = useState<SessionType | null>(null);
     const screenHeightShared = useSharedValue<number>(screenHeight);
     const router = useRouter();
-    const { getSessions, deleteSession } = useSessions();
+    const { db } = useDatabase();
+    const { getSessions, deleteSession } = useSessions(db);
     const { setToast } = useToast();
     const { user, idDevice } = useAuth();
     const [deleting, setDeleting] = useState<boolean>(false);

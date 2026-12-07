@@ -5,6 +5,7 @@ import { AuthType } from "@/types/auth";
 import { AUTH_PROVIDER, UserType } from "@/types/database/user";
 import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { useDatabase } from "./database/use-database";
 import { useUsers } from "./database/use-users";
 
 type AuthContextType = {
@@ -32,7 +33,8 @@ interface Props {
 export const AuthProvider = ({ children }: Props) => {
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState<AuthContextType["user"] | null>(null);
-    const { getUser, updateUser } = useUsers();
+    const { db } = useDatabase();
+    const { getUser, updateUser } = useUsers(db);
     const [auth, setAuth] = useState<AuthType | null>(null);
     const [idDevice, setIdDevice] = useState<string | null>(null);
 

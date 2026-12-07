@@ -2,7 +2,7 @@ import { LOCAL_AUTH_STORE } from "@/constants/secure-store";
 import { LocalAuthType } from "@/types/auth";
 import * as ScreenCapture from "expo-screen-capture";
 import * as SecureStore from "expo-secure-store";
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect } from "react";
 
 const Context = createContext<{
     localAuth: LocalAuthType | null;
@@ -16,11 +16,11 @@ const Context = createContext<{
 
 interface Props {
     children: ReactNode;
+    localAuth: LocalAuthType | null;
+    refresh: () => void;
 }
 
-export const LocalAuthProvider = ({ children }: Props) => {
-    const [auth, setAuth] = useState<LocalAuthType | null>(null);
-
+export const LocalAuthProvider = ({ children, localAuth: auth, refresh: get }: Props) => {
     const save = useCallback(async (value: LocalAuthType) => {
         await SecureStore.setItemAsync(LOCAL_AUTH_STORE, JSON.stringify(value));
         get();
@@ -29,24 +29,6 @@ export const LocalAuthProvider = ({ children }: Props) => {
     const remove = useCallback(async () => {
         await SecureStore.deleteItemAsync(LOCAL_AUTH_STORE);
         get();
-    }, []);
-
-    const get = useCallback(async () => {
-        const data = await SecureStore.getItemAsync(LOCAL_AUTH_STORE);
-
-        if (data) {
-            const dataParsed = JSON.parse(data) as LocalAuthType;
-
-            if ("enabled" in dataParsed && "code" in dataParsed && "systemAuth" in dataParsed) {
-                setAuth(dataParsed);
-            }
-            else {
-                setAuth(null);
-            }
-        }
-        else {
-            setAuth(null);
-        }
     }, []);
 
     useEffect(() => {

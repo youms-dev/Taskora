@@ -1,10 +1,8 @@
-import { useDatabase } from "@/hooks/database/use-database";
 import { SessionType, SQLiteSessionType } from "@/types/database/session";
 import { createId } from "@paralleldrive/cuid2";
+import { SQLiteDatabase } from "expo-sqlite";
 
-export const useSessions = () => {
-    const { db } = useDatabase();
-
+export const useSessions = (db: SQLiteDatabase | null) => {
     async function getSessions(idUser: string): Promise<SessionType[] | unknown> {
         if (!db) return;
 

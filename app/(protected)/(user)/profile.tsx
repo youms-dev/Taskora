@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/button";
 import { Box } from "@/components/box";
+import { Button } from "@/components/button";
 import { Container } from "@/components/container";
 import { Input } from "@/components/input";
 import { Modal } from "@/components/modal";
@@ -12,6 +12,7 @@ import { LOGOUT } from "@/constants/emitters";
 import { NAME_FORMAT_ERROR, NAME_LENGTH_ERROR } from "@/constants/errors";
 import { APP_NAME } from "@/constants/names";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useUsers } from "@/hooks/database/use-users";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
@@ -58,7 +59,8 @@ export default function Profile() {
     const nameRef = useRef<TextInput>(null);
     const [editName, setEditName] = useState<boolean>(false);
     const { user, updateAuth, auth, loading: authLoading, refresh } = useAuth();
-    const { updateUser } = useUsers();
+    const { db } = useDatabase();
+    const { updateUser } = useUsers(db);
     const [name, setName] = useState<string>(user?.name ?? "");
     const [loading, setLoading] = useState<boolean>(false);
 

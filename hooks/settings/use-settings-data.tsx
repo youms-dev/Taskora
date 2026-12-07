@@ -40,14 +40,14 @@ interface Props {
 export const SettingsProvider = ({ children }: Props) => {
     const [setting, setSetting] = useState<Required<SettingType> | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
-    const { getSetting, setSetting: editSetting } = useSettings();
+    const { db } = useDatabase();
+    const { getSetting, setSetting: editSetting } = useSettings(db);
     const loadingRef = useRef<boolean>(false);
     const { user } = useAuth();
     const { setToast } = useToast();
     const { t, i18n } = useTranslation();
     const [locale] = useLocales();
     const [language, setLanguage] = useState<ContextType["language"]>(null);
-    const { db } = useDatabase();
 
     const handleGetSetting = useCallback(async () => {
         if (!user) return;

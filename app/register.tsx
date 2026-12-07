@@ -9,6 +9,7 @@ import { COLORS } from '@/constants/colors';
 import { EMAIL_FORMAT_ERROR, EMAIL_LENGTH_ERROR, PASSWORD_LENGTH_ERROR } from '@/constants/errors';
 import { APP_NAME } from '@/constants/names';
 import { AUTH_STORE, DEVICE_STORE } from '@/constants/secure-store';
+import { useDatabase } from '@/hooks/database/use-database';
 import { useSessions } from '@/hooks/database/use-sessions';
 import { useUsers } from '@/hooks/database/use-users';
 import { useTheme } from '@/hooks/use-theme';
@@ -137,8 +138,9 @@ export default function Register() {
   const passwordRef = useRef<TextInput>(null);
   const [modalActive, setModalActive] = useState<boolean>(false);
   const [checked, setChecked] = useState<boolean>(false);
-  const { createUser } = useUsers();
-  const { createSession } = useSessions();
+  const { db } = useDatabase(db);
+  const { createUser } = useUsers(db);
+  const { createSession } = useSessions(db);
 
   const finalize = useCallback(async (data: AuthType & Pick<UserType, "provider"> & {
     idDevice: string;

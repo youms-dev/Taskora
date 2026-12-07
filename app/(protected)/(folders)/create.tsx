@@ -7,6 +7,7 @@ import { TextAnimated } from "@/components/text-animated";
 import { COLORS } from "@/constants/colors";
 import { FOLDERS_CHANGED } from "@/constants/emitters";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useFolders } from "@/hooks/database/use-folders";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useTheme } from "@/hooks/use-theme";
@@ -178,9 +179,10 @@ export default function CreateFolderPager() {
     const tasksGap = 10;
     const [tasksCount, setTasksCount] = useState<number>(0);
     const [tasks, setTasks] = useState<TaskType[]>([]);
-    const { getTasks, getTasksCount } = useTasks();
+    const { db } = useDatabase();
+    const { getTasks, getTasksCount } = useTasks(db);
     const { setToast } = useToast();
-    const { createFolder, updateFolder } = useFolders();
+    const { createFolder, updateFolder } = useFolders(db);
     const { height: screenHeight } = useWindowDimensions();
     const { auth } = useAuth();
 

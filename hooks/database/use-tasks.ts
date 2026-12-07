@@ -1,13 +1,11 @@
-import { useDatabase } from "@/hooks/database/use-database";
 import { FolderType } from "@/types/database/folder";
 import { SyncAction, SyncTable } from "@/types/database/sync";
 import { SQLiteTaskType, TaskType } from "@/types/database/task";
 import { createId } from "@paralleldrive/cuid2";
 import { endOfDay, startOfDay } from "date-fns";
+import { SQLiteDatabase } from "expo-sqlite";
 
-export const useTasks = () => {
-    const { db } = useDatabase();
-
+export const useTasks = (db: SQLiteDatabase | null) => {
     async function getTasks(idUser: string, limit: number = 10, offset: number = 0, archived: boolean | null = null, type: TaskType["type"] = "task"): Promise<TaskType[] | unknown> {
         if (!db) return;
 

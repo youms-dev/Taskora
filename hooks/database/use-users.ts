@@ -1,10 +1,8 @@
-import { useDatabase } from "@/hooks/database/use-database";
 import { AUTH_PROVIDER, SQLiteUserType, UserType } from "@/types/database/user";
 import { createId } from "@paralleldrive/cuid2";
+import { SQLiteDatabase } from "expo-sqlite";
 
-export const useUsers = () => {
-    const { db } = useDatabase();
-
+export const useUsers = (db: SQLiteDatabase | null) => {
     async function getUser(id: string): Promise<UserType | null | unknown> {
         if (!db) return;
 
@@ -39,14 +37,14 @@ export const useUsers = () => {
 
             if (!user) {
                 const idSetting = createId();
-    
+
                 await db.withTransactionAsync(async () => {
                     await db.runAsync("INSERT INTO setting (id_setting) VALUES(?)", [idSetting]);
-    
+
                     await db.runAsync("INSERT INTO user (id_user, id_setting, email, provider, photo) VALUES(?, ?, ?, ?, ?)", [data.idUser, idSetting, data.email.toLowerCase().trim(), data.provider ?? null, data.photo ?? null]);
                 });
             }
-            
+
             return true;
         }
         catch (e) {

@@ -3,7 +3,9 @@ import { COLORS } from "@/constants/colors";
 import { EVENTS_CHANGED, TOUCHABLE_NAVBAR, UNTOUCHABLE_NAVBAR } from "@/constants/emitters";
 import { ICON_TYPE } from "@/constants/icons";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
+import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { emitter } from "@/lib/event-emitter";
@@ -25,7 +27,6 @@ import { Icon } from "../icon";
 import { PressableAnimated } from "../pressable-animated";
 import { Skeleton } from "../skeleton";
 import { TextAnimated } from "../text-animated";
-import { useSettingsData } from "@/hooks/settings/use-settings-data";
 
 export const EVENT_HEIGHT = 85;
 
@@ -49,7 +50,8 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     const [loading, setLoading] = useState<boolean>(false);
     const [eventsCount, setEventsCount] = useState<number>(0);
     const eventsGap = 15;
-    const { getTasksByDate: getEventsByDate, getTasksCountByDate: getEventsCountByDate, deleteTasks: deleteEvents } = useTasks();
+    const { db } = useDatabase();
+    const { getTasksByDate: getEventsByDate, getTasksCountByDate: getEventsCountByDate, deleteTasks: deleteEvents } = useTasks(db);
     const limit = 10;
     const { setToast, setDismiss } = useToast();
     const active = useSharedValue<boolean>(false);
@@ -606,7 +608,7 @@ export const CalendarDayEvents = memo(({ targetDate, setTargetDate, refreshing }
     }, [loading]);
 
     useEffect(() => {
-        if(events.length == 0) {
+        if (events.length == 0) {
             handleClose();
         }
     }, [events.length, handleClose]);

@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useFolders } from "@/hooks/database/use-folders";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +26,8 @@ export const FoldersList = memo(({ selected, onSelect }: Props) => {
     const [loading, setLoading] = useState<boolean>(false);
     const { theme } = useTheme();
     const { i18n, t } = useTranslation();
-    const { getFolders, getFoldersCount } = useFolders();
+    const { db } = useDatabase();
+    const { getFolders, getFoldersCount } = useFolders(db);
     const limit = 10;
     const [init, setInit] = useState<boolean>(true);
     const { setToast } = useToast();

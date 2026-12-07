@@ -8,6 +8,7 @@ import { COLORS } from "@/constants/colors";
 import { EVENTS_CHANGED, TASKS_CHANGED } from "@/constants/emitters";
 import { ICON_TYPE } from "@/constants/icons";
 import { useAuth } from "@/hooks/auth-provider";
+import { useDatabase } from "@/hooks/database/use-database";
 import { useTasks } from "@/hooks/database/use-tasks";
 import { useSettingsData } from "@/hooks/settings/use-settings-data";
 import { useTheme } from "@/hooks/use-theme";
@@ -143,7 +144,8 @@ export default function TaskPage() {
     const { setToast, setDismiss } = useToast();
     const [task, setTask] = useState<TaskType | null>(null);
     const { theme } = useTheme();
-    const { getTask, markTasksDone, deleteTasks, toggleArchiveTasks } = useTasks();
+    const { db } = useDatabase();
+    const { getTask, markTasksDone, deleteTasks, toggleArchiveTasks } = useTasks(db);
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const { t, i18n } = useTranslation();
     const ref = useRef<Animated.ScrollView>(null);

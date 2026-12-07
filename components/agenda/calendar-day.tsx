@@ -15,6 +15,7 @@ import { SharedValue, useAnimatedReaction, useSharedValue } from "react-native-r
 import { scheduleOnRN } from "react-native-worklets";
 import { Icon } from "../icon";
 import { TextAnimated } from "../text-animated";
+import { useDatabase } from "@/hooks/database/use-database";
 
 const generateMonthDays = (month: Date, lang: "en" | 'fr' = "en"): Date[] => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: lang == "en" ? 0 : 1 });
@@ -37,7 +38,8 @@ export const CalendarDay = memo(({ active, month, width, height, setTargetDate, 
     const days = useMemo(() => generateMonthDays(month, i18n.language == "en" || i18n.language == "fr" ? i18n.language : "en"), [i18n.language, month]);
     const dayWidth = useMemo(() => (width / 7) - 3, [width]);
     const loading = useRef<boolean>(false);
-    const { getTasksByDate } = useTasks();
+    const { db } = useDatabase();
+    const { getTasksByDate } = useTasks(db);
     const [events, setEvents] = useState<Map<string, TaskType[]>>(new Map());
     const timeout = useRef<ReturnType<typeof setTimeout>>(0);
     const daysGap = 5;

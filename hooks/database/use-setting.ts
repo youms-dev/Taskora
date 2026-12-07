@@ -1,9 +1,7 @@
 import { SettingType, SQLiteSettingType } from "@/types/database/setting";
-import { useDatabase } from "./use-database";
+import { SQLiteDatabase } from "expo-sqlite";
 
-export const useSettings = () => {
-    const { db } = useDatabase();
-
+export const useSettings = (db: SQLiteDatabase | null) => {
     async function getSetting(idUser: string): Promise<SettingType | unknown> {
         if (!db) return;
 
