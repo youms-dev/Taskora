@@ -19,16 +19,18 @@ import * as ScreenCapture from "expo-screen-capture";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
+import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pullData } from "../config/task-manager";
 import "../lib/i18n";
 import "./global.css";
+import { Button } from "@/components/button";
 
 SplashScreen.setOptions({
     fade: true,
@@ -40,6 +42,33 @@ GoogleSignin.configure({
     iosClientId: process.env.EXPO_PUBLIC_IOS_CLIENT_ID,
 });
 
+const DatabaseErrorScreen = memo(({ onRetry }: { onRetry: () => void; }) => {
+    const { t } = useTranslation();
+    const { colorScheme } = useColorScheme();
+
+    return (
+        <View className="w-screen h-screen flex justify-center items-center gap-8 px-8 dark:bg-white/5 bg-white">
+            <StatusBar style={colorScheme == "dark" ? "light" : "dark"} />
+
+            <Text className="text-2xl text-center dark:text-white/80 text-black/80">
+                {t("sqlite_error")}
+            </Text>
+
+            <Button
+                width={200}
+                height={50}
+                scale={.95}
+                onPress={onRetry}
+                className="px-8 py-3 rounded-2xl bg-emerald-500"
+            >
+                <Text className="text-2xl font-bold text-black">
+                    {t("db_error_retry")}
+                </Text>
+            </Button>
+        </View>
+    );
+});
+
 export default function Layout() {
     const [loading, setLoading] = useState<boolean>(false);
     const [auth, setAuth] = useState<AuthType | null>(null);
@@ -47,6 +76,7 @@ export default function Layout() {
     const [locales] = useLocales();
     const { i18n } = useTranslation();
     const [db, setDb] = useState<SQLiteDatabase | null>(null);
+    const [dbError, setDbError] = useState<boolean>(false);
     const authRef = useRef<typeof auth>(null);
     const locked = useRef<boolean>(false);
     const pathname = usePathname();
@@ -73,13 +103,31 @@ export default function Layout() {
     }, []);
 
     const openDatabase = useCallback(async () => {
-        if (!db) {
+        if (db) return;
+
+        setDbError(false);
+
+        const open = async () => {
             const database = await openDatabaseAsync(DATABASE_NAME, {
                 useNewConnection: true,
             });
 
             await database.execAsync(INIT_DATABASE);
             setDb(database);
+        };
+
+        try {
+            await open();
+        }
+        catch {
+            try {
+                await open();
+            }
+            catch {
+                setDbError(true);
+            }
+        }
+        finally {
             await SplashScreen.hideAsync();
         }
     }, [db]);
@@ -105,7 +153,12 @@ export default function Layout() {
     const handleGetAuth = useCallback(async () => {
         try {
             !authRef.current && setLoading(true);
-            const authData = await SecureStore.getItemAsync(AUTH_STORE);
+
+            const authData = await Promise.race([
+                SecureStore.getItemAsync(AUTH_STORE),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+            ]);
+
             let authFormatted: AuthType | null = null;
 
             if (authData) {
@@ -253,6 +306,10 @@ export default function Layout() {
     useEffect(() => {
         getLocalAuth();
     }, []);
+
+    if (dbError) return (
+        <DatabaseErrorScreen onRetry={openDatabase} />
+    )
 
     if (!db || loading) return (
         <SplashScreenComponent />

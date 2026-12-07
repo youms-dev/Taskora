@@ -114,6 +114,7 @@
     "create_success": "Programmé avec succès",
     "create_edit_success": "Modifié avec succès",
     "sqlite_error": "Une erreur est survenue",
+    "db_error_retry": "Réessayer",
     "[id]_archived": "Archivée",
     "[id]_unarchived": "Désarchivée",
     "[id]_remaining_time": "restant{{many}}",

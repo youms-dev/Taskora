@@ -454,7 +454,7 @@ export default function LockScreen() {
             setLock(true);
             lockShared.value = true;
             emitter.emit(UNLOCK);
-        }, 1500);
+        }, 1000);
     }, []);
 
     const handleSystemAuth = useCallback(async () => {
