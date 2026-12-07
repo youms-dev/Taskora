@@ -74,11 +74,19 @@ export default function Layout() {
 
     const openDatabase = useCallback(async () => {
         if (!db) {
-            const database = await openDatabaseAsync(DATABASE_NAME);
+            const database = await openDatabaseAsync(DATABASE_NAME, {
+                useNewConnection: true,
+            });
 
             await database.execAsync(INIT_DATABASE);
             setDb(database);
             await SplashScreen.hideAsync();
+        }
+
+        return () => {
+            if (db) {
+                db.closeSync();
+            }
         }
     }, [db]);
 
@@ -223,7 +231,15 @@ export default function Layout() {
         }
 
         const { remove } = AppState.addEventListener("change", (state) => {
-            if (localAuth?.enabled && state != "active" && state != "inactive" && pathname != "/lock-screen") {
+            if (
+                localAuth?.enabled
+                &&
+                state != "active"
+                &&
+                state != "inactive"
+                &&
+                pathname != "/lock-screen"
+            ) {
                 locked.current = true;
                 onLock();
             }
