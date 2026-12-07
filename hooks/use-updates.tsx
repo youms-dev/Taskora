@@ -29,6 +29,10 @@ export const UpdatesProvider = memo(({ children }: Props) => {
     const { setToast } = useToast();
 
     const checkUpdates = useCallback(async (trigger: "user" | null = null) => {
+        if (status == "available" || status == 'installed') {
+            setActive(true);
+            return;
+        }
         if (loading) return;
 
         try {
@@ -36,20 +40,19 @@ export const UpdatesProvider = memo(({ children }: Props) => {
             const result = await Updates.checkForUpdateAsync();
 
             if (result.isAvailable) {
-                if (trigger) {
-                    setStatus("available");
-                    setActive(true);
-                }
+                setStatus("available");
+                trigger && setActive(true);
 
                 const update = await Updates.fetchUpdateAsync();
 
                 if (update.isNew) {
-                    trigger && setStatus("installed");
+                    setStatus("installed");
+                    trigger && setActive(true);
                 }
             }
-            else if (trigger) {
+            else {
                 setStatus("none");
-                setActive(true);
+                trigger && setActive(true);
             }
         }
         catch (e) {
@@ -58,7 +61,7 @@ export const UpdatesProvider = memo(({ children }: Props) => {
         finally {
             setLoading(false);
         }
-    }, [setToast, loading, i18n.language]);
+    }, [setToast, loading, i18n.language, status]);
 
     useEffect(() => {
         checkUpdates();
@@ -86,14 +89,12 @@ export const UpdatesProvider = memo(({ children }: Props) => {
                 closable={false}
                 onCancel={() => {
                     setActive(false);
-                    setStatus(null);
                 }}
                 onSubmit={() => {
                     if (status == "installed") {
                         Updates.reloadAsync();
                     }
                     setActive(false);
-                    setStatus(null);
                 }}
             />
 

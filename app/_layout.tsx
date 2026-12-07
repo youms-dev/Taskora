@@ -82,12 +82,6 @@ export default function Layout() {
             setDb(database);
             await SplashScreen.hideAsync();
         }
-
-        return () => {
-            if (db) {
-                db.closeSync();
-            }
-        }
     }, [db]);
 
     useEffect(() => {
@@ -133,6 +127,7 @@ export default function Layout() {
         const currentAuth = authRef.current;
 
         setAuth(null);
+        setLocalAuth(null);
 
         await SecureStore.deleteItemAsync(AUTH_STORE);
         await SecureStore.deleteItemAsync(LOCAL_AUTH_STORE);
