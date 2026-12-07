@@ -538,7 +538,7 @@ export default function Home() {
                       className="transition-default w-full rounded-2xl cursor-pointer dark:bg-black bg-white max-sm:shadow-lg dark:max-sm:shadow-black/50 max-sm:shadow-black/10"
                     >
                       <div className={clsx(
-                        "transition-default w-full min-h-16 flex items-center gap-5 px-3 py-2 rounded-2xl",
+                        "transition-default w-full md:min-h-16 min-h-12 flex items-center gap-5 px-3 py-2 rounded-2xl",
                         active == i + 1 ? "bg-emerald-500/10" : "dark:bg-white/5 bg-black/5",
                       )}>
                         <span className={clsx(
