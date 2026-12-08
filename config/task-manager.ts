@@ -121,11 +121,11 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
     let result: "error" | "success" = "success";
 
     try {
-        // const pushResult = await pushData(auth, db);
+        const pushResult = await pushData(auth, db);
 
-        // if (pushResult == "error") {
-        //     result = pushResult;
-        // }
+        if (pushResult == "error") {
+            result = pushResult;
+        }
 
         const pullResult = await pullData(auth, db);
 
