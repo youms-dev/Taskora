@@ -1,5 +1,6 @@
+import { Button } from "@/components/button";
 import { SplashScreen as SplashScreenComponent } from "@/components/spash-screen";
-import { DATABASE_NAME, migrateDatabase } from "@/config/sql";
+import { DATABASE_NAME, INIT_DATABASE } from "@/config/sql";
 import { ATTEMPTS_STORAGE, LANGUAGE_STORAGE } from "@/constants/async-storage";
 import { LOCK, LOGOUT, PULL_DATA, REFRESH_AUTH, REFRESH_SETTING, UNLOCK } from "@/constants/emitters";
 import { AUTH_STORE, DEVICE_STORE, LOCAL_AUTH_ATTEMPTS_STORE, LOCAL_AUTH_STORE } from "@/constants/secure-store";
@@ -23,14 +24,13 @@ import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pullData } from "../config/task-manager";
 import "../lib/i18n";
 import "./global.css";
-import { Button } from "@/components/button";
 
 SplashScreen.setOptions({
     fade: true,
@@ -108,12 +108,9 @@ export default function Layout() {
         setDbError(false);
 
         const open = async () => {
-            // Connexion unique et partagée pour toute la durée de vie du runtime :
-            // multiplier les connexions sur le même fichier corrompt le handle natif
-            // (`NativeDatabase.prepareAsync` / NullPointerException), surtout après un reload OTA.
             const database = await openDatabaseAsync(DATABASE_NAME);
 
-            await migrateDatabase(database);
+            await database.execAsync(INIT_DATABASE);
             setDb(database);
         };
 

@@ -20,7 +20,7 @@ import * as Notification from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
 import * as TaskManager from "expo-task-manager";
-import { DATABASE_NAME, migrateDatabase } from "./sql";
+import { DATABASE_NAME } from "./sql";
 
 export const NOTIFICATION_BACKGROUND_MANAGEMENT = "notification-background-management";
 export const BACKGROUND_TASK_MANAGEMENT = "background-task-management";
@@ -121,14 +121,11 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
     let result: "error" | "success" = "success";
 
     try {
-        // Le background task peut être le premier code à toucher la base après une OTA.
-        await migrateDatabase(db);
+        // const pushResult = await pushData(auth, db);
 
-        const pushResult = await pushData(auth, db);
-
-        if (pushResult == "error") {
-            result = pushResult;
-        }
+        // if (pushResult == "error") {
+        //     result = pushResult;
+        // }
 
         const pullResult = await pullData(auth, db);
 
@@ -141,8 +138,6 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         result = "error";
     }
     finally {
-        // La connexion doit être libérée même en cas d'erreur, sinon le handle
-        // natif reste ouvert et corrompt les accès suivants au fichier.
         await db.closeAsync();
 
         await Notification.dismissNotificationAsync(syncingNotificationId);
@@ -188,7 +183,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             errorOccurred = true;
         }
 
-        // Setting
+        // // Setting
 
         const pullSettingResult = await pullSetting(db, setting, auth.user.id);
 
@@ -196,7 +191,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             errorOccurred = true;
         }
 
-        // Sessions
+        // // Sessions
 
         const { data: sessions } = await api.post<SessionType[]>("/session/list");
 
@@ -221,7 +216,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             ]
         );
 
-        // //  Folders 
+        // Folders 
 
         let foldersLength = 0;
         let pullFolders = true;
