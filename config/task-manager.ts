@@ -20,7 +20,7 @@ import * as Notification from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
 import * as TaskManager from "expo-task-manager";
-import { DATABASE_NAME } from "./sql";
+import { DATABASE_NAME, migrateDatabase } from "./sql";
 
 export const NOTIFICATION_BACKGROUND_MANAGEMENT = "notification-background-management";
 export const BACKGROUND_TASK_MANAGEMENT = "background-task-management";
@@ -120,21 +120,33 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
 
     let result: "error" | "success" = "success";
 
-    const pushResult = await pushData(auth, db);
+    try {
+        // Le background task peut être le premier code à toucher la base après une OTA.
+        await migrateDatabase(db);
 
-    if (pushResult == "error") {
-        result = pushResult;
+        const pushResult = await pushData(auth, db);
+
+        if (pushResult == "error") {
+            result = pushResult;
+        }
+
+        const pullResult = await pullData(auth, db);
+
+        if (pullResult == "error") {
+            result = pullResult;
+        }
     }
-
-    const pullResult = await pullData(auth, db);
-
-    if (pullResult == "error") {
-        result = pullResult;
+    catch (e) {
+        console.error("[background-task] synchronisation échouée :", e);
+        result = "error";
     }
+    finally {
+        // La connexion doit être libérée même en cas d'erreur, sinon le handle
+        // natif reste ouvert et corrompt les accès suivants au fichier.
+        await db.closeAsync();
 
-    await db.closeAsync();
-
-    await Notification.dismissNotificationAsync(syncingNotificationId);
+        await Notification.dismissNotificationAsync(syncingNotificationId);
+    }
 
     if (result == "error") {
         return BackgroundTask.BackgroundTaskResult.Failed;
@@ -238,6 +250,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             }
         }
         catch (e) {
+            console.error("[pullData] récupération des dossiers échouée :", e);
             pullFolders = false;
             errorOccurred = true;
         }
@@ -275,6 +288,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             }
         }
         catch (e) {
+            console.error("[pullData] récupération des tâches échouée :", e);
             pullTasks = false;
             errorOccurred = true;
         }
@@ -313,6 +327,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         return "success";
     }
     catch (e) {
+        console.error("[pullData] échec :", e);
         return "error";
     }
 }
@@ -380,6 +395,7 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
         return "success";
     }
     catch (e) {
+        console.error("[pushData] échec :", e);
         return "error";
     }
 }

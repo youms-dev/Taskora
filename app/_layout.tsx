@@ -1,5 +1,5 @@
 import { SplashScreen as SplashScreenComponent } from "@/components/spash-screen";
-import { DATABASE_NAME, INIT_DATABASE } from "@/config/sql";
+import { DATABASE_NAME, migrateDatabase } from "@/config/sql";
 import { ATTEMPTS_STORAGE, LANGUAGE_STORAGE } from "@/constants/async-storage";
 import { LOCK, LOGOUT, PULL_DATA, REFRESH_AUTH, REFRESH_SETTING, UNLOCK } from "@/constants/emitters";
 import { AUTH_STORE, DEVICE_STORE, LOCAL_AUTH_ATTEMPTS_STORE, LOCAL_AUTH_STORE } from "@/constants/secure-store";
@@ -108,22 +108,26 @@ export default function Layout() {
         setDbError(false);
 
         const open = async () => {
-            const database = await openDatabaseAsync(DATABASE_NAME, {
-                useNewConnection: true,
-            });
+            // Connexion unique et partagée pour toute la durée de vie du runtime :
+            // multiplier les connexions sur le même fichier corrompt le handle natif
+            // (`NativeDatabase.prepareAsync` / NullPointerException), surtout après un reload OTA.
+            const database = await openDatabaseAsync(DATABASE_NAME);
 
-            await database.execAsync(INIT_DATABASE);
+            await migrateDatabase(database);
             setDb(database);
         };
 
         try {
             await open();
         }
-        catch {
+        catch (e) {
+            console.error("[database] ouverture ou migration impossible :", e);
+
             try {
                 await open();
             }
-            catch {
+            catch (e) {
+                console.error("[database] seconde tentative échouée :", e);
                 setDbError(true);
             }
         }

@@ -131,7 +131,7 @@
     },
     "owner": "youmsx",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/fc5caa1c-dbaf-4dcf-ab89-cad6155ff22e"

@@ -91,6 +91,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
 
         else if (entry.task) {
             const plannedDate = new Date(Number(entry.task.startAt)).getTime() - ((entry.task.remindBefore ?? 0) * 60 * 1000);
+            const entryType = entry.task.type.toLowerCase();
 
             await db.withTransactionAsync(async () => {
                 if (entry.task?.folder) {
@@ -171,13 +172,13 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                             entry.task!.title ?? null,
                             entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
                             entry.task!.content ?? null,
-                            entry.task!.done != null ? Number(Boolean(entry.task!.done)) : null,
-                            entry.task!.archived != null ? Number(Boolean(entry.task!.archived)) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.done)) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.archived)) : null,
                             new Date(Number(entry.task!.startAt)).getTime(),
                             entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
                             entry.task!.type.toLowerCase(),
-                            entry.task!.pinned != null ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
-                            entry.task!.remindBefore != null ? Number(entry.task!.remindBefore) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
+                            entryType == "event" ? Number(entry.task!.remindBefore ?? 0) : null,
                             entry.idEntity,
                         ]
                     );
@@ -220,13 +221,13 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                             entry.task!.title ?? null,
                             entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
                             entry.task!.content ?? null,
-                            entry.task!.done != null ? Number(Boolean(entry.task!.done)) : null,
-                            entry.task!.archived != null ? Number(Boolean(entry.task!.archived)) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.done)) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.archived)) : null,
                             new Date(Number(entry.task!.startAt)).getTime(),
                             entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
                             entry.task!.type.toLowerCase(),
-                            entry.task!.pinned != null ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
-                            entry.task!.remindBefore != null ? Number(entry.task!.remindBefore) : null,
+                            entryType == "task" ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
+                            entryType == "event" ? Number(entry.task!.remindBefore ?? 0) : null,
                             notificationId,
                         ]
                     );
@@ -251,7 +252,9 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
             });
         }
     }
-    catch { }
+    catch (e) {
+        console.error("[pullTask] échec :", e);
+    }
 }
 
 export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
@@ -326,7 +329,9 @@ export async function pullFolder(db: SQLiteDatabase, entry: SyncQueueType & {
             });
         }
     }
-    catch { }
+    catch (e) {
+        console.error("[pullFolder] échec :", e);
+    }
 }
 
 export async function pullSessions(db: SQLiteDatabase, data: SessionType[]): Promise<"success" | "error"> {
@@ -382,7 +387,8 @@ export async function pullSessions(db: SQLiteDatabase, data: SessionType[]): Pro
 
         return "success";
     }
-    catch {
+    catch (e) {
+        console.error("[pullSessions] échec :", e);
         return "error";
     }
 }
@@ -420,7 +426,7 @@ export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser:
                 ]);
             }
             else {
-                await db.runAsync("INSERT INTO setting (idSetting, language, confirm_before_delete, notification_sound, _2FA, auto_sync, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", [
+                await db.runAsync("INSERT INTO setting (id_setting, language, confirm_before_delete, notification_sound, _2FA, auto_sync, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", [
                     data.idSetting,
                     data.language ?? "en",
                     data.confirmBeforeDelete != null ? Number(Boolean(data.confirmBeforeDelete)) : null,
@@ -436,7 +442,8 @@ export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser:
         emitter.emit(REFRESH_SETTING);
         return "success";
     }
-    catch {
+    catch (e) {
+        console.error("[pullSetting] échec :", e);
         return "error";
     }
 }
@@ -483,7 +490,8 @@ export async function pullUser(db: SQLiteDatabase, data: UserType, idUser: strin
 
         return "success";
     }
-    catch {
+    catch (e) {
+        console.error("[pullUser] échec :", e);
         return "error";
     }
 }
@@ -538,5 +546,7 @@ export async function rescheduleTaskNotifications(db: SQLiteDatabase, idUser: st
             await db.runAsync("UPDATE task SET notification_id = ? WHERE id_task = ?", [notificationId, task.id_task]);
         }
     }
-    catch { }
+    catch (e) {
+        console.error("[rescheduleTaskNotifications] échec :", e);
+    }
 }

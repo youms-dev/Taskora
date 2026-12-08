@@ -19,14 +19,22 @@ let refreshPromise: Promise<string> | null = null;
 
 api.interceptors.request.use(
     async (req) => {
-        const authData = await SecureStore.getItemAsync(AUTH_STORE);
+        try {
+            const authData = await SecureStore.getItemAsync(AUTH_STORE);
 
-        if (authData) {
-            const data = JSON.parse(authData) as AuthType;
+            if (authData) {
+                const data = JSON.parse(authData) as AuthType;
 
-            if (data.accessToken) {
-                req.headers.Authorization = `Bearer ${data.accessToken}`;
+                if (data.accessToken) {
+                    req.headers.Authorization = `Bearer ${data.accessToken}`;
+                }
             }
+        }
+        catch (e) {
+            // Sans ce log, une lecture SecureStore défaillante annule silencieusement
+            // toutes les requêtes : l'app semble « ne plus rien envoyer ».
+            console.error("[api] requête annulée : authentification illisible :", e);
+            throw e;
         }
 
         return req;
@@ -102,6 +110,8 @@ api.interceptors.response.use(
             return api(req);
         }
         catch (e) {
+            console.error("[api] rafraîchissement du jeton échoué, déconnexion :", e);
+
             emitter.emit(LOGOUT);
             await SecureStore.deleteItemAsync(AUTH_STORE);
 

@@ -55,9 +55,9 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                             idTask: id_task,
                             idFolder: id_folder,
                             idUser: id_user,
-                            done: done ? Boolean(done) : null,
-                            archived: archived ? Boolean(archived) : null,
-                            pinned: pinned ? Boolean(pinned) : null,
+                            done: type == "task" ? Boolean(done) : null,
+                            archived: type == "task" ? Boolean(archived) : null,
+                            pinned: type == "task" ? Boolean(pinned) : null,
                             startAt: String(new Date(start_at)),
                             endAt: end_at ? String(new Date(end_at)) : null,
                             type: type.toUpperCase(),
@@ -129,6 +129,7 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                         await db.runAsync(`DELETE FROM sync_queue WHERE id_entity IN (${placeholders})`, [...items.map((item) => item.idEntity)]);
                     }
                     catch (e) {
+                        console.error("[pushTasks] envoi d'un lot échoué :", e);
                         error = true;
                     }
                 }
@@ -141,6 +142,7 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
         return "success";
     }
     catch (e) {
+        console.error("[pushTasks] échec :", e);
         return "error";
     }
 }
@@ -220,6 +222,7 @@ export async function pushFolders(db: SQLiteDatabase, auth: AuthType): Promise<"
                         await db.runAsync(`DELETE FROM sync_queue WHERE id_entity IN (${placeholders})`, [...items.map((item) => item.idEntity)]);
                     }
                     catch (e) {
+                        console.error("[pushFolders] envoi d'un lot échoué :", e);
                         error = true;
                     }
                 }
@@ -232,6 +235,7 @@ export async function pushFolders(db: SQLiteDatabase, auth: AuthType): Promise<"
         return "success";
     }
     catch (e) {
+        console.error("[pushFolders] échec :", e);
         return "error";
     }
 }
@@ -251,6 +255,7 @@ export async function pushSetting(setting: SQLiteSettingType | null): Promise<"s
         return "success";
     }
     catch (e) {
+        console.error("[pushSetting] échec :", e);
         return "error";
     }
 }

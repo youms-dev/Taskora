@@ -1,4 +1,14 @@
+import { openDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
+
 export const DATABASE_NAME = "taskora.db";
+
+/**
+ * Version du schéma persistée dans `PRAGMA user_version`.
+ *
+ * ⚠️ À INCRÉMENTER à chaque modification du schéma de référence (`INIT_DATABASE`) :
+ * c'est ce qui déclenche la réconciliation sur les bases déjà installées.
+ */
+export const DATABASE_VERSION = 1;
 
 const drop = `
     DROP TABLE IF EXISTS session;
@@ -110,3 +120,123 @@ export const INIT_DATABASE = `
         FOREIGN KEY (id_user) REFERENCES user(id_user) ON DELETE CASCADE
     );
 `;
+
+type TableColumn = {
+    name: string;
+    type: string;
+    notnull: boolean;
+    primaryKey: boolean;
+    default: string | null;
+};
+
+/** Colonnes de chaque table, telles que déclarées par le schéma de référence. */
+async function readColumns(db: SQLiteDatabase): Promise<Map<string, TableColumn[]>> {
+    const tables = await db.getAllAsync<{ name: string; }>(`
+        SELECT name 
+        FROM sqlite_master 
+        WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+    `);
+
+    const columns = new Map<string, TableColumn[]>();
+
+    for (const { name } of tables) {
+        const info = await db.getAllAsync<{
+            name: string;
+            type: string;
+            notnull: number;
+            pk: number;
+            dflt_value: string | null;
+        }>(`PRAGMA table_info("${name}")`);
+
+        columns.set(name, info.map((column) => ({
+            name: column.name,
+            type: column.type,
+            notnull: column.notnull === 1,
+            primaryKey: column.pk > 0,
+            default: column.dflt_value,
+        })));
+    }
+
+    return columns;
+}
+
+/**
+ * SQLite n'accepte qu'une valeur **littérale** comme `DEFAULT` dans un
+ * `ALTER TABLE ADD COLUMN`. Les expressions (`datetime('now', ...)`,
+ * `CURRENT_TIMESTAMP`, ...) sont donc refusées, tout comme les `DEFAULT`
+ * non constants qu'elles produisent.
+ */
+const LITERAL_DEFAULT = /^(?:null|true|false|[+-]?\d+(?:\.\d+)?|'(?:[^']|'')*'|"(?:[^"]|"")*"|x'[0-9a-f]*')$/i;
+
+function constantDefault(value: string | null): string | null {
+    if (value == null) return null;
+
+    const trimmed = value.trim();
+
+    return LITERAL_DEFAULT.test(trimmed) ? trimmed : null;
+}
+
+function addColumnStatement(table: string, column: TableColumn): string | null {
+    // Une colonne PRIMARY KEY ne peut pas être ajoutée à une table existante.
+    if (column.primaryKey) return null;
+
+    const defaultValue = constantDefault(column.default);
+    const parts = [`"${column.name}"`, column.type || "TEXT"];
+
+    // `NOT NULL` n'est accepté qu'avec une valeur par défaut constante.
+    if (column.notnull && defaultValue != null) parts.push("NOT NULL");
+    if (defaultValue != null) parts.push(`DEFAULT ${defaultValue}`);
+
+    return `ALTER TABLE "${table}" ADD COLUMN ${parts.join(" ")}`;
+}
+
+/**
+ * Aligne le schéma persisté sur le schéma de référence (`INIT_DATABASE`).
+ *
+ * Une mise à jour OTA remplace le bundle JS mais conserve `taskora.db` : sans
+ * cette réconciliation, toute colonne ajoutée côté code resterait absente de la
+ * base installée et les requêtes échoueraient (silencieusement, la couche données
+ * avalant ses erreurs).
+ */
+export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
+    const version = Number((await db.getFirstAsync<{ user_version: number; }>("PRAGMA user_version"))?.user_version ?? 0);
+
+    // Création des tables/index manquants sur toutes les bases.
+    await db.execAsync(INIT_DATABASE);
+
+    if (version === DATABASE_VERSION) return;
+
+    // Le schéma de référence est appliqué sur une base mémoire, puis comparé à la
+    // base persistée : aucune duplication du schéma n'est nécessaire.
+    const reference = await openDatabaseAsync(":memory:");
+
+    try {
+        await reference.execAsync(INIT_DATABASE);
+
+        const expected = await readColumns(reference);
+        const current = await readColumns(db);
+
+        for (const [table, columns] of expected) {
+            const existing = new Set((current.get(table) ?? []).map((column) => column.name));
+
+            for (const column of columns) {
+                if (existing.has(column.name)) continue;
+
+                const statement = addColumnStatement(table, column);
+
+                if (!statement) {
+                    console.error(`[migration] colonne "${table}.${column.name}" absente et non ajoutable automatiquement.`);
+                    continue;
+                }
+
+                console.log(`[migration] ajout de la colonne "${table}.${column.name}"`);
+                await db.execAsync(statement);
+            }
+        }
+    }
+    finally {
+        await reference.closeAsync();
+    }
+
+    await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+}
