@@ -240,7 +240,7 @@ export default function TaskPage() {
     const editable = useMemo(() => {
         if (!task) return false;
 
-        if ((task.type == "task" && task.startAt > Date.now()) || task.type == "task") {
+        if ((task.type == "event" && task.startAt > Date.now()) || task.type == "task") {
             return true;
         }
 
