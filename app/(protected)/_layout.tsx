@@ -95,7 +95,7 @@ export default function ProtectedLayout() {
         });
         await Notification.setNotificationChannelAsync(SYNC_CHANNEL, {
             name: "sync_channel",
-            importance: Notification.AndroidImportance.HIGH,
+            importance: Notification.AndroidImportance.LOW,
             enableLights: false,
             sound: null,
             enableVibrate: false,

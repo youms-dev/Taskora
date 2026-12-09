@@ -105,7 +105,7 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         content: {
             autoDismiss: false,
             sticky: true,
-            priority: Notification.AndroidNotificationPriority.HIGH,
+            priority: Notification.AndroidNotificationPriority.LOW,
             title: lng == "fr" ? "Synchronisation des données en cours..." : "Data synchronization in progress...",
             sound: false,
         },

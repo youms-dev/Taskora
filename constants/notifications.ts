@@ -10,4 +10,4 @@ export const MARK_DONE_CATEGORY = "mark_done";
 
 export const REMINDER_CHANNEL = "reminder_";
 
-export const SYNC_CHANNEL = "sync-channel";
+export const SYNC_CHANNEL = "sync-channel-v2";
