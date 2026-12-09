@@ -237,24 +237,6 @@ export default function Layout() {
         }
     }, [db]);
 
-    const onLock = useCallback(async () => {
-        router.push({
-            pathname: "/lock-screen",
-        }, {
-            withAnchor: true,
-        });
-    }, []);
-
-    const onUnlock = useCallback(async () => {
-        locked.current = true;
-        if (router.canGoBack()) {
-            router.back();
-            return;
-        }
-        router.navigate({
-            pathname: "/(protected)/(tabs)",
-        });
-    }, []);
 
     const getLocalAuth = useCallback(async () => {
         const data = await SecureStore.getItemAsync(LOCAL_AUTH_STORE);
@@ -274,7 +256,28 @@ export default function Layout() {
         }
     }, []);
 
+    const onLock = useCallback(async () => {
+        router.push({
+            pathname: "/lock-screen",
+        }, {
+            withAnchor: true,
+        });
+    }, []);
+
+    const onUnlock = useCallback(async () => {
+        locked.current = true;
+        if (router.canGoBack()) {
+            router.back();
+            return;
+        }
+        router.navigate({
+            pathname: "/(protected)/(tabs)",
+        });
+    }, []);
+    
     useEffect(() => {
+        if (!db) return;
+
         if (localAuth?.enabled && pathname != "/lock-screen" && !locked.current) {
             onLock();
         }
@@ -303,7 +306,7 @@ export default function Layout() {
             emitter.removeListener(LOCK, onLock);
             emitter.removeListener(UNLOCK, onUnlock);
         }
-    }, [localAuth, pathname]);
+    }, [db, localAuth, pathname]);
 
     useEffect(() => {
         getLocalAuth();
