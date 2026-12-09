@@ -183,7 +183,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             errorOccurred = true;
         }
 
-        // // Setting
+        // Setting
 
         const pullSettingResult = await pullSetting(db, setting, auth.user.id);
 
@@ -191,7 +191,7 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             errorOccurred = true;
         }
 
-        // // Sessions
+        // Sessions
 
         const { data: sessions } = await api.post<SessionType[]>("/session/list");
 

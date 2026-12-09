@@ -292,6 +292,7 @@ export default function Layout() {
                 locked.current = true;
                 onLock();
             }
+
         });
 
         emitter.addListener(LOCK, onLock);

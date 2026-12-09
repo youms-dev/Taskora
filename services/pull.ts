@@ -170,7 +170,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                         [
                             entry.task!.folder?.idFolder ?? null,
                             entry.task!.title ?? null,
-                            entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
+                            entry.task!.icon ? (typeof entry.task!.icon != "string" ? JSON.stringify(entry.task!.icon) : entry.task!.icon) : null,
                             entry.task!.content ?? null,
                             entryType == "task" ? Number(Boolean(entry.task!.done)) : null,
                             entryType == "task" ? Number(Boolean(entry.task!.archived)) : null,
@@ -219,7 +219,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                             entry.task!.idUser,
                             entry.task!.folder?.idFolder ?? null,
                             entry.task!.title ?? null,
-                            entry.task!.icon ? JSON.stringify(entry.task!.icon) : null,
+                            entry.task!.icon ? (typeof entry.task!.icon != "string" ? JSON.stringify(entry.task!.icon) : entry.task!.icon) : null,
                             entry.task!.content ?? null,
                             entryType == "task" ? Number(Boolean(entry.task!.done)) : null,
                             entryType == "task" ? Number(Boolean(entry.task!.archived)) : null,
