@@ -178,7 +178,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                             entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
                             entry.task!.type.toLowerCase(),
                             entryType == "task" ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
-                            entryType == "event" ? Number(entry.task!.remindBefore ?? 0) : null,
+                            entryType == "event" ? (entry.task!.remindBefore ?? 5) : null,
                             entry.idEntity,
                         ]
                     );
@@ -227,7 +227,7 @@ export async function pullTask(db: SQLiteDatabase, entry: SyncQueueType & {
                             entry.task!.endAt ? String(new Date(entry.task!.endAt)) : null,
                             entry.task!.type.toLowerCase(),
                             entryType == "task" ? Number(Boolean(entry.task!.pinned && !entry.task!.archived)) : null,
-                            entryType == "event" ? Number(entry.task!.remindBefore ?? 0) : null,
+                            entryType == "event" ? (entry.task!.remindBefore ?? 5) : null,
                             notificationId,
                         ]
                     );

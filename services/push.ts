@@ -59,7 +59,8 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                             archived: type == "task" ? Boolean(archived) : null,
                             pinned: type == "task" ? Boolean(pinned) : null,
                             startAt: String(new Date(start_at)),
-                            endAt: end_at ? String(new Date(end_at)) : null,
+                            endAt: type == "event" ? String(new Date(end_at ?? new Date())) : null,
+                            remindBefore: type == "event" ? (remind_before ?? 5) : null,
                             type: type.toUpperCase(),
                             createdAt: created_at,
                             updatedAt: updated_at,
@@ -104,6 +105,7 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                             });
                         }
                     }
+
                 }
                 else {
                     tasks.push({
