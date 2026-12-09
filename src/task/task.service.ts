@@ -2,7 +2,7 @@ import { Injectable, InternalServerErrorException, NotFoundException } from '@ne
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { Folder } from 'src/database/entities/folder.entity';
 import { EntityTable, SyncAction, SyncChanges } from 'src/database/entities/sync_changes.entity';
-import { Task } from 'src/database/entities/task.entity';
+import { Task, TaskType } from 'src/database/entities/task.entity';
 import { User } from 'src/database/entities/user.entity';
 import { DataSource, MoreThan, Repository } from 'typeorm';
 import { PullTasksDto } from './dto/pull-tasks.dto';
@@ -110,6 +110,18 @@ export class TaskService {
                     }
                     else if (task.task) {
                         const item = task.task;
+                        const taskBase = {
+                            ...item,
+                            user,
+                            archived: item.type == TaskType.TASK ? Boolean(item.archived) : null,
+                            pinned: item.type == TaskType.TASK ? Boolean(item.pinned && !item.archived) : null,
+                            done: item.type == TaskType.TASK ? Boolean(item.done) : null,
+                            startAt: new Date(item.startAt).getTime(),
+                            endAt: item.type == TaskType.EVENT ? new Date(item.endAt ?? new Date()) : null,
+                            remindBefore: item.type == TaskType.EVENT ? (item.remindBefore ?? 5) : null,
+                            createdAt: new Date(item.createdAt),
+                            updatedAt: new Date(item.updatedAt),
+                        }
 
                         if (item.idFolder) {
                             const folder = await this.folderRepo.findOne({
@@ -120,12 +132,8 @@ export class TaskService {
 
                             if (folder) {
                                 await this.taskRepo.save({
-                                    ...task.task,
-                                    user,
+                                    ...taskBase,
                                     folder,
-                                    startAt: new Date(item.startAt).getTime(),
-                                    createdAt: new Date(item.createdAt),
-                                    updatedAt: new Date(item.updatedAt),
                                 });
                             }
                             else if (item.folder) {
@@ -137,12 +145,8 @@ export class TaskService {
                                 });
 
                                 await this.taskRepo.save({
-                                    ...task.task,
-                                    user,
+                                    ...taskBase,
                                     folder: newFolder,
-                                    startAt: new Date(item.startAt).getTime(),
-                                    createdAt: new Date(item.createdAt),
-                                    updatedAt: new Date(item.updatedAt),
                                 });
 
                                 await this.syncRepo.save({
@@ -162,11 +166,7 @@ export class TaskService {
                         }
                         else {
                             await this.taskRepo.save({
-                                ...task.task,
-                                user,
-                                startAt: new Date(item.startAt).getTime(),
-                                createdAt: new Date(item.createdAt),
-                                updatedAt: new Date(item.updatedAt),
+                                ...taskBase,
                             });
 
                             await this.syncRepo.save({
