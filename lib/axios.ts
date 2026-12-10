@@ -111,10 +111,7 @@ api.interceptors.response.use(
         }
         catch (e) {
             console.error("[api] rafraîchissement du jeton échoué, déconnexion :", e);
-
             emitter.emit(LOGOUT);
-            await SecureStore.deleteItemAsync(AUTH_STORE);
-
             return Promise.reject({
                 data: {
                     message: "Session expired",

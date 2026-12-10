@@ -157,7 +157,7 @@ export default function Layout() {
 
             const authData = await Promise.race([
                 SecureStore.getItemAsync(AUTH_STORE),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 10000)),
             ]);
 
             let authFormatted: AuthType | null = null;
