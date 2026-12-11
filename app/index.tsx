@@ -37,7 +37,6 @@ import { ActivityIndicator, Platform, Text, TextInput, useWindowDimensions, View
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeInDown, FadeInUp, FadeOutDown, SlideInRight, SlideOutLeft, SlideOutRight } from 'react-native-reanimated';
 import "../config/task-manager";
-import * as Notification from "expo-notifications";
 
 export default function Login() {
   const initialInputsValues = {
@@ -85,8 +84,6 @@ export default function Login() {
 
     await SecureStore.setItemAsync(AUTH_STORE, JSON.stringify({ ...rest }));
     await SecureStore.setItemAsync(DEVICE_STORE, idDevice);
-
-    await Notification.requestPermissionsAsync();
     
     emitter.emit(REFRESH_AUTH);
     emitter.emit(PULL_DATA);

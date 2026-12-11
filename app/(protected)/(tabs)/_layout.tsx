@@ -13,6 +13,7 @@ import { memo, ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, PressableProps, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import * as Notification from "expo-notifications";
 
 interface IconProps extends PressableProps {
     focused?: boolean;
@@ -179,6 +180,12 @@ export default function TabsLayout() {
             easing: Easing.inOut(Easing.quad),
         }),
     }));
+
+    useEffect(() => {
+        (async () => {
+            await Notification.requestPermissionsAsync();
+        })();
+    }, []);
 
     return (
         <Tabs
