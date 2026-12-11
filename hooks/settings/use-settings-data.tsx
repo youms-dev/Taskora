@@ -3,7 +3,7 @@ import { REFRESH_SETTING } from "@/constants/emitters";
 import { EVENT_REMINDER_CATEGORY, REMINDER_CHANNEL, TASK_REMINDER_CATEGORY } from "@/constants/notifications";
 import { api } from "@/lib/axios";
 import { emitter } from "@/lib/event-emitter";
-import { NotificationSoundType, SettingType, SQLiteSettingType } from "@/types/database/setting";
+import { NotificationSoundType, SettingType } from "@/types/database/setting";
 import { SQLiteTaskType, TaskType } from "@/types/database/task";
 import { useAsyncStorage } from "@react-native-async-storage/async-storage";
 import { useLocales } from "expo-localization";
@@ -146,7 +146,7 @@ export const SettingsProvider = ({ children }: Props) => {
     }, [db, user, setNotification]);
 
     const handleUpdateSetting = useCallback(async (entry: Required<SettingType>) => {
-        if (!setting || !db) return;
+        if (!setting || !db || !user) return;
         const prev = setting;
 
         setSetting(entry);
@@ -161,7 +161,7 @@ export const SettingsProvider = ({ children }: Props) => {
 
                 const { data } = await api.patch("/setting/toggle-2fa");
 
-                await editSetting({
+                await editSetting(user.idUser, {
                     ...entry,
                     _2FA: data,
                 });
@@ -169,12 +169,12 @@ export const SettingsProvider = ({ children }: Props) => {
             else if (prev.notificationSound != entry.notificationSound) {
                 loadingRef.current = true;
 
-                await editSetting(entry);
+                await editSetting(user.idUser, entry);
 
                 await rescheduleTaskNotifications(entry.notificationSound!);
             }
             else {
-                await editSetting(entry);
+                await editSetting(user.idUser, entry);
             }
 
             handleGetSetting();
@@ -187,7 +187,7 @@ export const SettingsProvider = ({ children }: Props) => {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [setting, i18n.language, db, rescheduleTaskNotifications]);
+    }, [setting, i18n.language, db, rescheduleTaskNotifications, user]);
 
     const changeLanguage = useCallback(async (value: "en" | "fr" | null) => {
         if (!setting || language == value) return;

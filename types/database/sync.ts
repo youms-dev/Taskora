@@ -19,6 +19,7 @@ export type SQLiteSyncQueueType = {
 export enum SyncTable {
     TASK = "TASK",
     FOLDER = "FOLDER",
+    SETTING = "SETTING",
 } 
 
 export enum SyncAction {

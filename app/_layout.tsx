@@ -237,7 +237,6 @@ export default function Layout() {
         }
     }, [db]);
 
-
     const getLocalAuth = useCallback(async () => {
         const data = await SecureStore.getItemAsync(LOCAL_AUTH_STORE);
 
@@ -274,7 +273,7 @@ export default function Layout() {
             pathname: "/(protected)/(tabs)",
         });
     }, []);
-    
+
     useEffect(() => {
         if (!db) return;
 

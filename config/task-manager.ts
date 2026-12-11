@@ -11,7 +11,7 @@ import { AuthType } from "@/types/auth";
 import { FolderType } from "@/types/database/folder";
 import { SessionType, SQLiteSessionType } from "@/types/database/session";
 import { SettingType, SQLiteSettingType } from "@/types/database/setting";
-import { SyncQueueType } from "@/types/database/sync";
+import { SyncQueueType, SyncTable } from "@/types/database/sync";
 import { TaskType } from "@/types/database/task";
 import { UserType } from "@/types/database/user";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -120,28 +120,27 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
 
     let result: "error" | "success" = "success";
 
-    try {
-        const pushResult = await pushData(auth, db);
+    const { data: user } = await api.post<Omit<UserType, "idSetting"> & { setting: Omit<SettingType, "notificationSound"> }>("/user");
 
-        if (pushResult == "error") {
-            result = pushResult;
-        }
+    const { setting, ...rest } = user;
 
-        const pullResult = await pullData(auth, db);
+    result = await pullPush(auth, db, setting);
 
-        if (pullResult == "error") {
-            result = pullResult;
-        }
-    }
-    catch (e) {
-        console.error("[background-task] synchronisation échouée :", e);
+    const pushResult = await pushData(auth, db);
+
+    if (pushResult == "error") {
         result = "error";
     }
-    finally {
-        await db.closeAsync();
 
-        await Notification.dismissNotificationAsync(syncingNotificationId);
+    const pullResult = await pullData(auth, db);
+
+    if (pullResult == "error") {
+        result = "error";
     }
+
+    await db.closeAsync();
+
+    await Notification.dismissNotificationAsync(syncingNotificationId);
 
     if (result == "error") {
         return BackgroundTask.BackgroundTaskResult.Failed;
@@ -173,21 +172,13 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
 
         // User
 
-        const { data: user } = await api.post<UserType & { setting: SettingType }>("/user");
+        const { data: user } = await api.post<Omit<UserType, "idSetting"> & { setting: Omit<SettingType, "notificationSound"> }>("/user");
 
         const { setting, ...rest } = user;
 
         const pullUserResult = await pullUser(db, { ...rest }, auth.user.id);
 
         if (pullUserResult == "error") {
-            errorOccurred = true;
-        }
-
-        // Setting
-
-        const pullSettingResult = await pullSetting(db, setting, auth.user.id);
-
-        if (pullSettingResult == "error") {
             errorOccurred = true;
         }
 
@@ -198,10 +189,6 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         const idDevice = await SecureStore.getItemAsync(DEVICE_STORE) ?? "";
 
         await pullSessions(db, sessions.filter(s => s.idDevice != idDevice));
-
-        if (!setting.autoSync && !force) {
-            return "success";
-        }
 
         const session: SQLiteSessionType | null = await db.getFirstAsync(`
             SELECT * FROM session 
@@ -215,6 +202,10 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
                 idDevice,
             ]
         );
+
+        if (!setting.autoSync && !force) {
+            return "success";
+        }
 
         // Folders 
 
@@ -245,7 +236,6 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             }
         }
         catch (e) {
-            console.error("[pullData] récupération des dossiers échouée :", e);
             pullFolders = false;
             errorOccurred = true;
         }
@@ -283,7 +273,6 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
             }
         }
         catch (e) {
-            console.error("[pullData] récupération des tâches échouée :", e);
             pullTasks = false;
             errorOccurred = true;
         }
@@ -322,7 +311,6 @@ export async function pullData(auth: AuthType, db: SQLite.SQLiteDatabase, force:
         return "success";
     }
     catch (e) {
-        console.error("[pullData] échec :", e);
         return "error";
     }
 }
@@ -354,7 +342,7 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
             errorOccurred = true;
         }
 
-        if (!setting || !setting.auto_sync) {
+        if (!Boolean(setting?.auto_sync)) {
             return "success";
         }
 
@@ -365,6 +353,18 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
         if (pushFoldersResult == "error") {
             errorOccurred = true;
         }
+        else {
+            await db.runAsync(`
+                DELETE FROM sync_queue
+                WHERE id_user = ?
+                AND entity_table = ?
+                `,
+                [
+                    auth.user.id,
+                    SyncTable.FOLDER,
+                ]
+            );
+        }
 
         //  Tasks 
 
@@ -373,24 +373,106 @@ export async function pushData(auth: AuthType, db: SQLite.SQLiteDatabase): Promi
         if (pushTasksResult == "error") {
             errorOccurred = true;
         }
+        else {
+            await db.runAsync(`
+                DELETE FROM sync_queue
+                WHERE id_user = ?
+                AND entity_table = ?
+                `,
+                [
+                    auth.user.id,
+                    SyncTable.TASK,
+                ]
+            );
+        }
 
         if (errorOccurred) {
             return "error";
         }
 
-        await db.runAsync(`
-            DELETE FROM sync_queue
-            WHERE id_user = ?
-            `,
-            [
-                auth.user.id,
-            ]
-        );
-
         return "success";
     }
     catch (e) {
-        console.error("[pushData] échec :", e);
+        return "error";
+    }
+}
+
+export async function pullPush(auth: AuthType, db: SQLite.SQLiteDatabase, setting: Omit<SettingType, "notificationSound">): Promise<"error" | "success"> {
+    try {
+
+        // Pull setting
+
+        async function pull(): Promise<"error" | "success"> {
+            try {
+                await pullSetting(db, setting, auth.user.id);
+
+                return "success";
+            }
+            catch {
+                return "error";
+            }
+        }
+
+        // Push setting
+
+        async function push(): Promise<"error" | "success"> {
+            try {
+                const currentSetting: SQLiteSettingType | null = await db.getFirstAsync(`
+                    SELECT s.* 
+                    FROM setting s
+                    JOIN user u
+                    ON u.id_setting = s.id_setting
+                    WHERE u.id_user = ? 
+                    `,
+                    [
+                        auth.user.id,
+                    ]
+                );
+
+                await pushSetting(currentSetting);
+
+                return "success";
+            }
+            catch {
+                return "error";
+            }
+        }
+
+        let result: "error" | "success" = "success";
+
+        const syncData = await db.getAllAsync(`
+            SELECT * 
+            FROM sync_queue 
+            WHERE entity_table = ?
+            `,
+            [
+                SyncTable.SETTING,
+            ]
+        );
+
+        if (syncData.length > 0) {
+            result = await push();
+        }
+        else {
+            result = await pull();
+        }
+
+        if (result == "success") {
+            await db.runAsync(`
+                DELETE FROM sync_queue
+                WHERE id_user = ?
+                AND entity_table = ?
+                `,
+                [
+                    auth.user.id,
+                    SyncTable.SETTING,
+                ]
+            );
+        }
+
+        return result;
+    }
+    catch (e) {
         return "error";
     }
 }

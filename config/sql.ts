@@ -112,4 +112,16 @@ export const INIT_DATABASE = `
 
         FOREIGN KEY (id_user) REFERENCES user(id_user) ON DELETE CASCADE
     );
+
+    ALTER TABLE sync_queue
+    ADD COLUMN entity_table_tmp TEXT DEFAULT NULL CHECK (entity_table_tmp IN ('FOLDER', 'TASK', 'SETTING'));
+    
+    UPDATE sync_queue
+    SET entity_table_tmp = entity_table;
+    
+    ALTER TABLE sync_queue
+    DROP COLUMN entity_table;
+    
+    ALTER TABLE sync_queue
+    RENAME COLUMN entity_table_tmp TO entity_table;
 `;

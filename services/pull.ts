@@ -393,7 +393,7 @@ export async function pullSessions(db: SQLiteDatabase, data: SessionType[]): Pro
     }
 }
 
-export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser: string): Promise<"success" | "error"> {
+export async function pullSetting(db: SQLiteDatabase, data: Omit<SettingType, "notificationSound">, idUser: string): Promise<"success" | "error"> {
     try {
         await db.withTransactionAsync(async () => {
             const setting: SQLiteSettingType | null = await db.getFirstAsync(`
@@ -407,39 +407,75 @@ export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser:
                     idUser,
                 ]
             );
+            const lng = data.language && (data.language == "fr" || data.language == "en") ? data.language : null;
 
-            if (!data.language) {
+            if (!lng) {
                 await AsyncStorage.removeItem(LANGUAGE_STORAGE);
             }
             else {
-                await AsyncStorage.setItem(LANGUAGE_STORAGE, data.language);
+                await AsyncStorage.setItem(LANGUAGE_STORAGE, lng);
             }
 
             if (setting) {
-                await db.runAsync("UPDATE setting set language = ?, confirm_before_delete = ?, auto_sync = ?, _2FA = ?, updated_at = ? WHERE id_setting = ?", [
-                    data.language ?? null,
-                    data.confirmBeforeDelete ? Number(data.confirmBeforeDelete) : null,
-                    data.autoSync ? Number(data.autoSync) : null,
-                    data._2FA ? Number(data._2FA) : null,
-                    String(new Date(data.updatedAt)),
-                    setting.id_setting,
-                ]);
+                await db.runAsync(`
+                    UPDATE setting 
+                    set 
+                        language = ?, 
+                        confirm_before_delete = ?, 
+                        auto_sync = ?, 
+                        _2FA = ?, 
+                        updated_at = ? 
+                    WHERE id_setting = ?
+                    `,
+                    [
+                        lng,
+                        Number(Boolean(data.confirmBeforeDelete)),
+                        Number(Boolean(data.autoSync)),
+                        Number(Boolean(data._2FA)),
+                        String(new Date(data.updatedAt)),
+                        setting.id_setting,
+                    ]
+                );
             }
             else {
-                await db.runAsync("INSERT INTO setting (id_setting, language, confirm_before_delete, notification_sound, _2FA, auto_sync, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", [
-                    data.idSetting,
-                    data.language ?? "en",
-                    data.confirmBeforeDelete != null ? Number(Boolean(data.confirmBeforeDelete)) : null,
-                    data.notificationSound ? JSON.stringify(data.notificationSound) : null,
-                    data._2FA != null ? Number(Boolean(data._2FA)) : null,
-                    data.autoSync != null ? Number(Boolean(data.autoSync)) : null,
-                    String(new Date(data.createdAt)),
-                    String(new Date(data.updatedAt)),
-                ]);
+                await db.runAsync(`
+                    INSERT INTO setting (
+                        id_setting,
+                        language,
+                        confirm_before_delete,
+                        _2FA,
+                        auto_sync,
+                        created_at,
+                        updated_at
+                    ) 
+                    VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+                    `,
+                    [
+                        data.idSetting,
+                        lng,
+                        Number(Boolean(data.confirmBeforeDelete)),
+                        Number(Boolean(data._2FA)),
+                        Number(Boolean(data.autoSync)),
+                        String(new Date(data.createdAt)),
+                        String(new Date(data.updatedAt)),
+                    ]
+                );
+
+                await db.runAsync(`
+                    UPDATE user
+                    SET id_setting = ?
+                    WHERE id_user = ?
+                    `,
+                    [
+                        data.idSetting,
+                        idUser,
+                    ]
+                );
             }
         });
 
         emitter.emit(REFRESH_SETTING);
+
         return "success";
     }
     catch (e) {
@@ -448,7 +484,7 @@ export async function pullSetting(db: SQLiteDatabase, data: SettingType, idUser:
     }
 }
 
-export async function pullUser(db: SQLiteDatabase, data: UserType, idUser: string): Promise<"success" | "error"> {
+export async function pullUser(db: SQLiteDatabase, data: Omit<UserType, "idSetting">, idUser: string): Promise<"success" | "error"> {
     try {
         const user: SQLiteSettingType | null = await db.getFirstAsync(`
             SELECT * 

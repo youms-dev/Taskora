@@ -2,7 +2,7 @@ import { api } from "@/lib/axios";
 import { AuthType } from "@/types/auth";
 import { FolderType, SQLiteFolderType } from "@/types/database/folder";
 import { SQLiteSettingType } from "@/types/database/setting";
-import { SQLiteSyncQueueType, SyncAction, SyncQueueType } from "@/types/database/sync";
+import { SQLiteSyncQueueType, SyncAction, SyncQueueType, SyncTable } from "@/types/database/sync";
 import { SQLiteTaskType, TaskType } from "@/types/database/task";
 import { SQLiteDatabase } from "expo-sqlite";
 
@@ -12,10 +12,12 @@ export async function pushTasks(db: SQLiteDatabase, auth: AuthType): Promise<"su
                 SELECT * 
                 FROM sync_queue 
                 WHERE id_user = ?
+                AND entity_table = ?
                 ORDER BY created_at ASC
             `,
             [
                 auth.user.id,
+                SyncTable.TASK,
             ]
         );
         const tasks: (Pick<SyncQueueType, "idEntity" | "action"> & {
@@ -155,10 +157,12 @@ export async function pushFolders(db: SQLiteDatabase, auth: AuthType): Promise<"
                 SELECT * 
                 FROM sync_queue 
                 WHERE id_user = ?
+                AND entity_table = ?
                 ORDER BY created_at ASC
             `,
             [
                 auth.user.id,
+                SyncTable.FOLDER,
             ]
         );
         const folders: (Pick<SyncQueueType, "idEntity" | "action"> & {
