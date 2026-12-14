@@ -21,6 +21,7 @@ import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
 import * as TaskManager from "expo-task-manager";
 import { DATABASE_NAME } from "./sql";
+import { createId } from "@paralleldrive/cuid2";
 
 export const NOTIFICATION_BACKGROUND_MANAGEMENT = "notification-background-management";
 export const BACKGROUND_TASK_MANAGEMENT = "background-task-management";
@@ -114,33 +115,38 @@ TaskManager.defineTask(BACKGROUND_TASK_MANAGEMENT, async ({ error }) => {
         },
     });
 
+    let result: "error" | "success" = "success";
+
     const db = await SQLite.openDatabaseAsync(DATABASE_NAME, {
         useNewConnection: true,
     });
 
-    let result: "error" | "success" = "success";
+    try {
+        const { data: user } = await api.post<Omit<UserType, "idSetting"> & { setting: Omit<SettingType, "notificationSound"> }>("/user");
 
-    const { data: user } = await api.post<Omit<UserType, "idSetting"> & { setting: Omit<SettingType, "notificationSound"> }>("/user");
+        const { setting, ...rest } = user;
 
-    const { setting, ...rest } = user;
+        result = await pullPush(auth, db, setting);
 
-    result = await pullPush(auth, db, setting);
+        const pushResult = await pushData(auth, db);
 
-    const pushResult = await pushData(auth, db);
+        if (pushResult == "error") {
+            result = "error";
+        }
 
-    if (pushResult == "error") {
+        const pullResult = await pullData(auth, db);
+
+        if (pullResult == "error") {
+            result = "error";
+        }
+    }
+    catch {
         result = "error";
     }
-
-    const pullResult = await pullData(auth, db);
-
-    if (pullResult == "error") {
-        result = "error";
+    finally {
+        await db.closeAsync();
+        await Notification.dismissNotificationAsync(syncingNotificationId);
     }
-
-    await db.closeAsync();
-
-    await Notification.dismissNotificationAsync(syncingNotificationId);
 
     if (result == "error") {
         return BackgroundTask.BackgroundTaskResult.Failed;
